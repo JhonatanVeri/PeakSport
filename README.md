@@ -12,6 +12,123 @@ Aplicación web para la gestión y visualización de productos deportivos, con u
 
 Python · Flask · SQLAlchemy · PostgreSQL · SendGrid · HTML, CSS y JavaScript · Gunicorn
 
+## Arquitectura de alto nivel
+
+```mermaid
+flowchart LR
+    U["Cliente o administrador"] --> APP["Flask + Gunicorn<br/>plantillas y API"]
+    APP --> DB[("PostgreSQL")]
+    APP --> FS[("Archivos locales<br/>sesiones e imágenes")]
+    APP -->|"códigos y recuperación"| SG["SendGrid"]
+```
+
+## Modelo entidad-relación
+
+```mermaid
+erDiagram
+    cart_items {
+        bigint id PK
+        bigint cart_id FK
+        bigint producto_id FK
+        integer cantidad
+        bigint precio_unitario
+        datetime created_at
+        datetime updated_at
+    }
+    carts {
+        bigint id PK
+        bigint usuario_id FK
+        varchar session_id
+        boolean activo
+        datetime created_at
+        datetime updated_at
+    }
+    categorias {
+        bigint id PK
+        varchar nombre
+        varchar slug
+        text descripcion
+        bigint padre_id FK
+        datetime created_at
+    }
+    password_reset_tokens {
+        bigint id PK
+        bigint usuario_id FK
+        varchar token_hash
+        datetime expires_at
+        boolean used
+        datetime used_at
+        datetime created_at
+        varchar ip_address
+    }
+    producto_categorias {
+        bigint producto_id PK, FK
+        bigint categoria_id PK, FK
+    }
+    producto_imagenes {
+        bigint id PK
+        bigint producto_id FK
+        text url
+        text alt
+        integer orden
+        boolean es_portada
+        datetime created_at
+    }
+    productos {
+        bigint id PK
+        varchar nombre
+        varchar slug
+        text descripcion
+        bigint precio_centavos
+        varchar moneda
+        integer stock
+        varchar sku
+        boolean activo
+        bigint usuario_id FK
+        datetime created_at
+        datetime updated_at
+    }
+    resenas {
+        bigint id PK
+        bigint producto_id FK
+        bigint usuario_id FK
+        integer calificacion
+        text comentario
+        boolean compra_verificada
+        boolean visible
+        varchar estado
+        text motivo_moderacion
+        integer num_reportes
+        bigint moderado_por FK
+        datetime moderado_at
+        datetime created_at
+        datetime updated_at
+    }
+    usuarios {
+        bigint id PK
+        varchar correo
+        varchar contrasena
+        varchar nombre_completo
+        date fecha_nacimiento
+        boolean verificacion
+        varchar rol
+        datetime created_at
+        datetime updated_at
+    }
+    carts ||--o{ cart_items : "cart_id"
+    categorias |o--o{ categorias : "padre_id"
+    categorias ||--o{ producto_categorias : "categoria_id"
+    productos ||--o{ cart_items : "producto_id"
+    productos ||--o{ producto_categorias : "producto_id"
+    productos ||--o{ producto_imagenes : "producto_id"
+    productos ||--o{ resenas : "producto_id"
+    usuarios |o--o{ carts : "usuario_id"
+    usuarios |o--o{ productos : "usuario_id"
+    usuarios |o--o{ resenas : "moderado_por"
+    usuarios ||--o{ password_reset_tokens : "usuario_id"
+    usuarios ||--o{ resenas : "usuario_id"
+```
+
 ## Puesta en marcha
 
 Requisitos: Python 3.12 y PostgreSQL.
