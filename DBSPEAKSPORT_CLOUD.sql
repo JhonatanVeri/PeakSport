@@ -110,9 +110,7 @@ FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- ====== DATOS DE PRUEBA (OPCIONAL) ======
 -- Insertar usuario administrador por defecto
-INSERT INTO usuarios (correo, contrasena, nombre_completo, rol, verificacion)
-VALUES ('admin@peaksport.com', '***REMOVED***', 'Administrador', 'Administrador', TRUE)
-ON CONFLICT (correo) DO NOTHING;
+-- El administrador se crea registrando una cuenta y ejecutando cambiar_rol_admin.py
 
 -- Mensaje de confirmación
 DO $$
