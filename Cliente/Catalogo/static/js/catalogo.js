@@ -55,6 +55,7 @@ function showNotification(title, message, type = 'info') {
   };
 
   notification.className = `fixed top-24 right-6 glass-card ${colors[type]} text-white px-6 py-4 rounded-2xl shadow-2xl z-50 border glow-effect transform translate-x-full transition-all duration-500`;
+  notification.dataset.aviso = '';
   notification.innerHTML = `
     <div class="flex items-start space-x-3">
       <i class="${icons[type]} text-xl mt-1"></i>

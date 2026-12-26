@@ -123,12 +123,13 @@ function buyNow() {
   // Aquí iría la lógica de redirección al checkout
 }
 
-function addToWishlist() {
+function addToWishlist(boton) {
   if (!IS_LOGGED) {
     showNotification('Inicia sesión', 'Debes iniciar sesión para guardar favoritos', 'warning');
     return;
   }
   
+  window.Efectos?.chispas(boton);
   showNotification('Agregado a favoritos', `${PRODUCTO.nombre} guardado en tu lista`, 'success');
 }
 

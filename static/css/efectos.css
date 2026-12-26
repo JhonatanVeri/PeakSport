@@ -1,0 +1,13 @@
+/* El aviso entra cayendo desde arriba en vez de deslizarse desde el lado */
+#notification.translate-x-full,
+[data-aviso].translate-x-full { transform: translateY(-200%) !important; opacity: 0; }
+
+.latido { animation: latido .45s ease-out; color: #f87171; }
+@keyframes latido { 45% { transform: scale(1.15); } }
+.chispa { position: fixed; width: 5px; height: 5px; margin: -2px; border-radius: 50%; background: #f87171; pointer-events: none; z-index: 60; animation: chispa .6s ease-out forwards; }
+@keyframes chispa { to { transform: translate(var(--x), var(--y)); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #notification { transition: none !important; }
+  .latido { animation: none; }
+}

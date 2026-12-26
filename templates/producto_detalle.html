@@ -35,6 +35,8 @@
       background-attachment: fixed;
     }
   </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/efectos.css') }}" />
+  <script src="{{ url_for('static', filename='js/efectos.js') }}" defer></script>
 </head>
 <body class="min-h-screen">
 
@@ -247,7 +249,7 @@
             </div>
             
             <div class="flex space-x-4">
-              <button onclick="addToWishlist()" class="flex items-center space-x-2 text-gray-300 hover:text-red-400 transition-all">
+              <button onclick="addToWishlist(this)" class="flex items-center space-x-2 text-gray-300 hover:text-red-400 transition-all">
                 <i class="fas fa-heart"></i>
                 <span>Agregar a favoritos</span>
               </button>
