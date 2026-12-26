@@ -202,3 +202,9 @@ python -m unittest discover -s tests -t . -v
 ```
 
 GitHub Actions ejecuta estas pruebas en cada push y pull request.
+
+## Colaboradores
+
+- Jhonatan Felipe Vera Rico ([@JhonatanVeri](https://github.com/JhonatanVeri))
+- Luis Jherson Sanchez Florez ([@jhersonsanchez905-art](https://github.com/jhersonsanchez905-art))
+- Sebastian Valero ([@Sebxxs12](https://github.com/Sebxxs12))
