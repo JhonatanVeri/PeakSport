@@ -1,0 +1,41 @@
+# Entorno local. Las claves por defecto solo sirven en tu equipo: no lo uses en producción.
+name: peaksport
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: peaksport
+      POSTGRES_USER: peaksport
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-peaksport-local}
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U peaksport -d peaksport"]
+      interval: 3s
+      retries: 30
+
+  web:
+    build: .
+    environment:
+      POSTGRES_URI: postgresql://peaksport:${DB_PASSWORD:-peaksport-local}@db:5432/peaksport
+      SECRET_KEY: ${SECRET_KEY:-clave-solo-para-desarrollo-local}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Con 1, el código de verificación se ve en "docker compose logs web" y no se envía
+      MFA_CODIGO_EN_CONSOLA: ${MFA_CODIGO_EN_CONSOLA:-1}
+      MAIL_SERVER: ${MAIL_SERVER:-}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_DEFAULT_SENDER: ${MAIL_DEFAULT_SENDER:-}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5050}:8000"
+    volumes:
+      - imagenes:/app/static/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  datos:
+  imagenes:

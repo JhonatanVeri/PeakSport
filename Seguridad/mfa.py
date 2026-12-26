@@ -8,6 +8,7 @@ FIX: Persistencia de sesión después de verificar MFA
 from flask import Blueprint, render_template, session, request, redirect, url_for, flash
 import random
 import datetime
+import os
 from collections import defaultdict
 
 from utils import enviar_codigo_verificacion
@@ -182,6 +183,11 @@ def verificar_codigo():
     
     log_info(f"[MFA] Código generado para {usuario_correo}, vence: {vencimiento}")
     
+    # Solo para el entorno local (Docker): muestra el código en la consola en vez de enviarlo
+    if os.getenv("MFA_CODIGO_EN_CONSOLA") == "1":
+        print(f"[MFA] Código de verificación para {usuario_correo}: {codigo}", flush=True)
+        return render_template("verificar_codigo.html")
+
     try:
         # Enviar correo
         enviar_codigo_verificacion(usuario_correo, codigo, usuario_nombre)

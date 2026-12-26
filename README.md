@@ -2,6 +2,20 @@
 
 Aplicación web para la gestión y visualización de productos deportivos, con una tienda para clientes y un panel para administradores.
 
+## Inicio rápido con Docker
+
+```bash
+docker compose up --build -d
+```
+
+La tienda queda en <http://localhost:5050>, con la base de datos creada y algunos productos de ejemplo.
+
+Para tener un administrador, define `ADMIN_EMAIL` y `ADMIN_PASSWORD` antes de levantar (por ejemplo en un archivo `.env`, que no se sube).
+
+- El código de verificación del inicio de sesión aparece en `docker compose logs web`.
+- Para enviarlo por correo, define `MFA_CODIGO_EN_CONSOLA=0` y `MAIL_PASSWORD` con tu clave de SendGrid.
+- Para empezar de cero: `docker compose down -v`.
+
 ## Funcionalidades
 
 - **Clientes:** catálogo de productos, detalle de producto, reseñas y carrito de compras.
