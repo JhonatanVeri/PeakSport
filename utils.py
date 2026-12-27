@@ -49,40 +49,21 @@ def requiere_mfa(fn):
         log_debug(f"[MFA-DECORATOR] Ejecutado en: {ruta_actual}")
         log_debug(f"[MFA-DECORATOR] Estado sesión: logged_in={logged_in}, mfa={mfa_verificado}, user={usuario_correo}, id={usuario_id}")
         
-        # ✅ PASO 1: Verificar si está logueado
-        if not logged_in or not usuario_correo or not usuario_id:
-            log_warning(f"[MFA-DECORATOR] ❌ Sesión inválida en {ruta_actual}")
-            
-            # Guardar destino para después del login
-            session["destino_post_login"] = {
-                "ruta": ruta_actual,
-                "params": request.args.to_dict()
-            }
+        # ✅ PASO 1: contraseña aceptada pero falta el código
+        if session.get("pendiente_mfa"):
+            session["destino_post_mfa"] = {"ruta": ruta_actual, "params": request.args.to_dict()}
             session.modified = True
-            
-            flash("⚠️ Debes iniciar sesión para acceder a esta página", "alert")
-            return redirect(url_for("login.vista_pantalla_login"))
-        
-        # ✅ PASO 2: Verificar MFA
-        if not mfa_verificado:
-            log_warning(f"[MFA-DECORATOR] ⚠️ MFA no verificado para {usuario_correo}")
-            
-            # ✅ PREVENCIÓN DE LOOP: Si ya estamos en ruta MFA, permitir acceso
-            if ruta_actual.startswith("/mfa/"):
-                log_debug(f"[MFA-DECORATOR] Ya en ruta MFA, permitiendo acceso")
-                return fn(*args, **kwargs)
-            
-            # Guardar destino para después del MFA
-            session["destino_post_mfa"] = {
-                "ruta": ruta_actual,
-                "params": request.args.to_dict()
-            }
-            session.modified = True
-            
-            log_info(f"[MFA-DECORATOR] Redirigiendo a MFA desde {ruta_actual}")
             flash("🔐 Por favor verifica tu identidad con el código enviado a tu correo", "info")
             return redirect(url_for("mfa.verificar_codigo"))
-        
+
+        # ✅ PASO 2: sin sesión verificada, a iniciar sesión
+        if not (logged_in and mfa_verificado and usuario_correo and usuario_id):
+            log_warning(f"[MFA-DECORATOR] ❌ Sesión inválida en {ruta_actual}")
+            session["destino_post_login"] = {"ruta": ruta_actual, "params": request.args.to_dict()}
+            session.modified = True
+            flash("⚠️ Debes iniciar sesión para acceder a esta página", "alert")
+            return redirect(url_for("login.vista_pantalla_login"))
+
         # ✅ PASO 3: Ambas validaciones pasaron - ACCESO PERMITIDO
         log_debug(f"[MFA-DECORATOR] ✅ Acceso PERMITIDO a {ruta_actual} para {usuario_correo}")
         return fn(*args, **kwargs)

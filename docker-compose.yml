@@ -20,6 +20,7 @@ services:
     environment:
       POSTGRES_URI: postgresql://peaksport:${DB_PASSWORD:-peaksport-local}@db:5432/peaksport
       SECRET_KEY: ${SECRET_KEY:-clave-solo-para-desarrollo-local}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:${WEB_PORT:-5050}}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       # Con 1, el código de verificación se ve en "docker compose logs web" y no se envía

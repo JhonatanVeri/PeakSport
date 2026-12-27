@@ -168,6 +168,7 @@ flask run
 |---|---|
 | `POSTGRES_URI` | Cadena de conexión a PostgreSQL |
 | `SECRET_KEY` | Clave para firmar las sesiones |
+| `PUBLIC_BASE_URL` | Dirección pública del sitio (por ejemplo `https://tienda.ejemplo.com`); sin ella no se envían correos para restablecer la contraseña |
 | `FLASK_ENV` | `development` o `production` |
 | `MAIL_PASSWORD` | API key de SendGrid |
 | `MAIL_DEFAULT_SENDER` | Remitente de los correos |
