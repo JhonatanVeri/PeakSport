@@ -341,6 +341,8 @@ def registrar_rutas(bp):
                 "descripcion": p.descripcion,
                 "precio_centavos": p.precio_centavos,
                 "moneda": p.moneda,
+                "stock": p.stock,
+                "sku": p.sku,
                 "activo": p.activo,
                 "categorias": [{"id": c.id, "nombre": c.nombre, "slug": c.slug} for c in p.categorias],
                 "portada": portada

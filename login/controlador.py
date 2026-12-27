@@ -148,8 +148,8 @@ def registrar_rutas(bp):
                     return redirect(url_for('administrador_principal.vista_listado_productos'))
                 return redirect(url_for('cliente_principal.vista_cliente_principal'))
             
-            # ✅ Si está logueado pero NO verificado, enviar a MFA
-            if session.get('logged_in') and not session.get('mfa_verificado'):
+            # ✅ Con la contraseña aceptada y el código pendiente, enviar a MFA
+            if session.get('pendiente_mfa'):
                 return redirect(url_for('mfa.verificar_codigo'))
             
             # ✅ Si no está logueado, mostrar formulario
@@ -204,12 +204,13 @@ def registrar_rutas(bp):
             session.clear()
 
             # Guardar datos en sesión (PERO sin verificación aún)
-            session['usuario_id'] = usuario.id
-            session['usuario_correo'] = usuario.correo
-            session['usuario_nombre'] = usuario.nombre_completo
-            session['usuario_rol'] = usuario.rol
-            session['logged_in'] = True
-            session['mfa_verificado'] = False  # ✅ CRÍTICO: Aún NO verificado
+            # La identidad queda en espera: solo pasa a la sesión cuando se verifica el código
+            session['pendiente_mfa'] = {
+                'usuario_id': usuario.id,
+                'usuario_correo': usuario.correo,
+                'usuario_nombre': usuario.nombre_completo,
+                'usuario_rol': usuario.rol,
+            }
             session.permanent = True
 
             log_info(f"[login] Credenciales válidas para {correo}, enviando a MFA")

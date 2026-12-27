@@ -61,25 +61,20 @@ def verificar_codigo():
     """
     
     # ========== VALIDAR SESIÓN EXISTENTE ==========
-    usuario_correo = session.get("usuario_correo")
-    usuario_nombre = session.get("usuario_nombre")
-    usuario_id = session.get("usuario_id")
-    usuario_rol = session.get("usuario_rol")
+    pendiente = session.get("pendiente_mfa") or {}
+    usuario_correo = pendiente.get("usuario_correo")
+    usuario_nombre = pendiente.get("usuario_nombre")
+    usuario_id = pendiente.get("usuario_id")
+    usuario_rol = pendiente.get("usuario_rol")
     
     log_info(f"[MFA] verificar_codigo método={request.method}")
     log_info(f"[MFA] Session state: correo={usuario_correo}, id={usuario_id}, rol={usuario_rol}")
-    log_info(f"[MFA] logged_in={session.get('logged_in')}, mfa_verificado={session.get('mfa_verificado')}")
     
     if not usuario_correo or not usuario_id:
         log_warning("[MFA] ❌ Acceso sin sesión válida (correo o id faltante)")
         flash("❌ Sesión inválida. Por favor, inicia sesión nuevamente.", "alert")
         return redirect(url_for("login.vista_pantalla_login"))
     
-    if not session.get("logged_in"):
-        log_warning(f"[MFA] ❌ logged_in=False para {usuario_correo}")
-        flash("❌ Sesión no autenticada. Inicia sesión nuevamente.", "alert")
-        return redirect(url_for("login.vista_pantalla_login"))
-
 
     # ========== POST: VALIDAR CÓDIGO INGRESADO ==========
     if request.method == "POST":
@@ -122,7 +117,9 @@ def verificar_codigo():
         # ✅ ============ CÓDIGO VÁLIDO ============
         log_success(f"[MFA] ✅ Código VÁLIDO para {usuario_correo}")
         
-        # ✅ MARCAR MFA COMO VERIFICADO
+        # ✅ Código correcto: ahora sí la sesión identifica al usuario
+        session.update(session.pop("pendiente_mfa"))
+        session['logged_in'] = True
         session['mfa_verificado'] = True
         
         # ✅ LIMPIAR DATOS TEMPORALES DE MFA

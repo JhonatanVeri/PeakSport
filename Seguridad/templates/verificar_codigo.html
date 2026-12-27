@@ -318,7 +318,7 @@
           </div>
           <div>
             <p class="text-xs text-red-700 font-semibold">Iniciando sesión como:</p>
-            <p class="text-sm text-red-900 font-bold" id="usuarioCorreo">{{ session.get('usuario_correo', 'usuario@peaksport.com') }}</p>
+            <p class="text-sm text-red-900 font-bold" id="usuarioCorreo">{{ session.get('pendiente_mfa', {}).get('usuario_correo', '') }}</p>
           </div>
         </div>
       </div>

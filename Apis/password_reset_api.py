@@ -22,6 +22,8 @@ from services.email_service import email_service
 from Log_PeakSport import log_info, log_critical, log_error, log_warning
 import re
 
+import config
+
 # Crear blueprint
 password_reset_bp = Blueprint(
     'password_reset',
@@ -82,7 +84,9 @@ def forgot_password():
         log_info(f"Buscando usuario con correo: {correo}")
         usuario = obtener_usuario_por_correo(correo)
 
-        if usuario:
+        if usuario and not config.PUBLIC_BASE_URL:
+            log_error("Falta PUBLIC_BASE_URL: no se envía el correo de recuperación")
+        elif usuario:
             log_info(f"Usuario obtenido por correo: {usuario.correo}")
             # Crear token
             token_plain, exito = crear_token_reset(usuario.id, client_ip)
@@ -90,11 +94,7 @@ def forgot_password():
             if exito and token_plain:
                 log_info(f"Token de reset creado para usuario {usuario.id}")
                 # Crear enlace
-                reset_link = url_for(
-                    'reset_password_page',
-                    token=token_plain,
-                    _external=True
-                )
+                reset_link = config.PUBLIC_BASE_URL + url_for('reset_password_page', token=token_plain)
 
                 # Enviar email
                 email_ok, email_msg = email_service.send_password_reset_email(

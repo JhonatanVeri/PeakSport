@@ -46,7 +46,7 @@ def verificar_autenticacion() -> Dict[str, Any]:
         Dict con 'autenticado' (bool) y 'usuario_id' (int o None)
     """
     usuario_id = session.get('usuario_id')
-    logged_in = session.get('logged_in') or session.get('mfa_verificado')
+    logged_in = session.get('mfa_verificado')
     
     return {
         'autenticado': bool(logged_in and usuario_id),
@@ -61,7 +61,7 @@ def requiere_admin(fn):
         user_dict = session.get("usuario") or {}
         rol = user_dict.get("rol") or session.get("usuario_rol")
         
-        if rol != "Administrador":
+        if not session.get("mfa_verificado") or rol != "Administrador":
             usuario_correo = session.get('usuario_correo', 'desconocido')
             log_warning(f"[seguridad] Acceso denegado a reseñas (no es admin): {usuario_correo}")
             return jsonify({'ok': False, 'error': 'Acceso denegado. Se requiere rol de administrador'}), 403

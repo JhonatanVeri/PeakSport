@@ -48,6 +48,10 @@ else:
         }
     }
 
+# Dirección pública del sitio para los enlaces de los correos. Nunca se toma de la petición:
+# el encabezado Host lo escribe quien la envía.
+PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
+
 # Secret key
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-key-change-in-production")
 
