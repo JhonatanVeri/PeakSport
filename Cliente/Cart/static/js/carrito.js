@@ -148,7 +148,7 @@ function actualizarTotales(totales) {
   
   document.getElementById('subtotal').textContent = `$${subtotal.toFixed(2)}`;
   document.getElementById('shipping').textContent = envioGratis ? 'GRATIS 🎉' : `$${envio.toFixed(2)}`;
-  document.getElementById('taxes').textContent = `$${impuestos.toFixed(2)}`;
+  document.getElementById('taxes').textContent = totales.iva_incluido ? 'Incluidos' : `$${impuestos.toFixed(2)}`;
   document.getElementById('total').textContent = `$${total.toFixed(2)}`;
 }
 
@@ -261,19 +261,6 @@ async function clearCart() {
     console.error('Error vaciando carrito:', error);
     showNotification('❌ Error', 'No se pudo vaciar el carrito', 'error');
   }
-}
-
-/**
- * Procede al checkout
- */
-function proceedToCheckout() {
-  const total = document.getElementById('total').textContent;
-  showNotification('🎉 Procesando...', `Redirigiendo a pago - ${total}`, 'info');
-  
-  setTimeout(() => {
-    // Aquí redirigirías a tu página de checkout real
-    window.location.href = '/checkout';
-  }, 1500);
 }
 
 /**

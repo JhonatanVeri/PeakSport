@@ -5,17 +5,18 @@ Maneja vistas y rutas relacionadas con el carrito
 """
 
 import os
+import uuid
 from flask import Blueprint, render_template, session, redirect, url_for, jsonify, request
 from Log_PeakSport import log_info, log_error, log_warning
 
 from Modelo_de_Datos_PostgreSQL_y_CRUD.Cart import (
     obtener_o_crear_carrito,
+    buscar_carrito,
     agregar_item_carrito,
     actualizar_cantidad_item,
     eliminar_item_carrito,
     vaciar_carrito,
-    calcular_totales_carrito,
-    migrar_carrito_sesion_a_usuario
+    calcular_totales_carrito
 )
 
 # ✅ CREAR BLUEPRINT CON RUTAS ABSOLUTAS
@@ -38,12 +39,12 @@ def get_cart_identifier():
         tuple: (usuario_id, session_id)
     """
     usuario_id = session.get('usuario_id')
-    session_id = session.get('session_id') or session.sid
+    session_id = None if usuario_id else session.get('cart_session_id')
     
     return usuario_id, session_id
 
 
-def get_or_create_cart_for_current_user():
+def get_or_create_cart_for_current_user(crear=False):
     """
     Obtiene o crea el carrito para el usuario/sesión actual
     
@@ -51,6 +52,13 @@ def get_or_create_cart_for_current_user():
         Cart o None
     """
     usuario_id, session_id = get_cart_identifier()
+    if not usuario_id and not session_id:
+        if not crear:
+            return None
+        # Se guarda en la sesión: así el navegador recibe la cookie y vuelve con el mismo carrito
+        session_id = session['cart_session_id'] = uuid.uuid4().hex
+    elif not crear:
+        return buscar_carrito(usuario_id=usuario_id, session_id=session_id)
     return obtener_o_crear_carrito(usuario_id=usuario_id, session_id=session_id)
 
 
@@ -154,9 +162,10 @@ def api_obtener_carrito():
         
         if not cart:
             return jsonify({
-                'success': False,
-                'error': 'No se pudo obtener el carrito'
-            }), 400
+                'success': True,
+                'cart': {'id': None, 'items': [], 'total_items': 0, 'subtotal': 0},
+                'totales': calcular_totales_carrito(None)
+            }), 200
         
         # ✅ CORREGIDO: Usar list() directamente (lazy='select')
         items_list = list(cart.items)
@@ -228,7 +237,7 @@ def api_agregar_producto():
             }), 400
         
         # Obtener o crear carrito
-        cart = get_or_create_cart_for_current_user()
+        cart = get_or_create_cart_for_current_user(crear=True)
         
         if not cart:
             return jsonify({
@@ -395,10 +404,7 @@ def api_vaciar_carrito():
         cart = get_or_create_cart_for_current_user()
         
         if not cart:
-            return jsonify({
-                'success': False,
-                'error': 'No se encontró el carrito'
-            }), 404
+            return jsonify({'success': True, 'message': 'Carrito vaciado'}), 200
         
         success = vaciar_carrito(cart.id)
         
@@ -433,10 +439,7 @@ def api_calcular_totales():
         cart = get_or_create_cart_for_current_user()
         
         if not cart:
-            return jsonify({
-                'success': False,
-                'error': 'No se encontró el carrito'
-            }), 404
+            return jsonify({'success': True, 'totales': calcular_totales_carrito(None)}), 200
         
         totales = calcular_totales_carrito(cart.id)
         

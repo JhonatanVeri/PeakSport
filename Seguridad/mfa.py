@@ -6,40 +6,71 @@ FIX: Persistencia de sesión después de verificar MFA
 """
 
 from flask import Blueprint, render_template, session, request, redirect, url_for, flash
-import random
 import datetime
 import os
-from collections import defaultdict
+import secrets
 
 from utils import enviar_codigo_verificacion
+from Modelo_de_Datos_PostgreSQL_y_CRUD.Cart import migrar_carrito_sesion_a_usuario
+from Seguridad import limites
 from Log_PeakSport import log_info, log_warning, log_error, log_critical, log_success
 
 
 # =========================
-# RATE LIMITING
+# LÍMITES
 # =========================
-INTENTOS_MFA = defaultdict(lambda: {"count": 0, "timestamp": None})
 MAX_INTENTOS = 5
-TIMEOUT_INTENTOS = 300  # 5 minutos
+TIMEOUT_INTENTOS = 300      # 5 minutos
+MAX_CORREOS = 5             # códigos enviados por cuenta cada 15 minutos
+VENTANA_CORREOS = 900
+ESPERA_REENVIO = 60
+VIGENCIA_CODIGO = 300
 
 
-def _verificar_rate_limit(identifier: str) -> tuple[bool, str]:
-    """Verifica si el usuario ha excedido el límite de intentos"""
-    ahora = datetime.datetime.now()
-    data = INTENTOS_MFA[identifier]
-    
-    # Reset si pasó el timeout
-    if data["timestamp"] and (ahora - data["timestamp"]).seconds > TIMEOUT_INTENTOS:
-        data["count"] = 0
-        data["timestamp"] = None
-    
-    if data["count"] >= MAX_INTENTOS:
-        tiempo_restante = TIMEOUT_INTENTOS - (ahora - data["timestamp"]).seconds
-        return False, f"Demasiados intentos. Intenta en {tiempo_restante}s"
-    
-    data["count"] += 1
-    data["timestamp"] = ahora
-    return True, ""
+def _ahora() -> datetime.datetime:
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
+
+def _segundos_restantes() -> int:
+    vencimiento = session.get("mfa_expira")
+    if not session.get("codigo_mfa") or not vencimiento:
+        return 0
+    return max(int((vencimiento - _ahora()).total_seconds()), 0)
+
+
+def _pagina():
+    return render_template("verificar_codigo.html", segundos_restantes=_segundos_restantes())
+
+
+def _enviar_codigo(usuario_id, correo, nombre):
+    """Genera y envía un código nuevo si la cuota lo permite."""
+    clave = f"correo-mfa:{usuario_id}"
+    if limites.cuantos(clave, VENTANA_CORREOS) >= MAX_CORREOS:
+        log_warning(f"[MFA] Cuota de códigos agotada para {correo}")
+        flash("⚠️ Se enviaron demasiados códigos. Espera unos minutos.", "alert")
+        return _pagina()
+    limites.anotar(clave)
+
+    codigo = f"{secrets.randbelow(900000) + 100000}"
+    session["codigo_mfa"] = codigo
+    session["mfa_expira"] = _ahora() + datetime.timedelta(seconds=VIGENCIA_CODIGO)
+    session["mfa_enviado"] = _ahora()
+    session.modified = True
+
+    # Solo para el entorno local (Docker): muestra el código en la consola en vez de enviarlo
+    if os.getenv("MFA_CODIGO_EN_CONSOLA") == "1":
+        print(f"[MFA] Código de verificación para {correo}: {codigo}", flush=True)
+        return _pagina()
+
+    try:
+        enviar_codigo_verificacion(correo, codigo, nombre)
+        log_success(f"📧 [MFA] Código enviado exitosamente a {correo}")
+    except Exception as e:
+        log_error(f"❌ [MFA] Error enviando correo a {correo}: {e}")
+        session.pop("codigo_mfa", None)
+        flash("⚠️ Error enviando código. Por favor, intenta nuevamente.", "alert")
+        return redirect(url_for("login.vista_pantalla_login"))
+    return _pagina()
 
 
 # =========================
@@ -85,23 +116,24 @@ def verificar_codigo():
         log_info(f"[MFA] 🔐 POST - Validando código para {usuario_correo}")
         
         # Rate limiting
-        ok_rate, msg_rate = _verificar_rate_limit(str(usuario_id))
-        if not ok_rate:
-            log_warning(f"[MFA] 🚫 Rate limit excedido para {usuario_correo}: {msg_rate}")
-            flash(f"❌ {msg_rate}", "alert")
-            return render_template("verificar_codigo.html")
+        clave_intentos = f"mfa:{usuario_id}"
+        if limites.cuantos(clave_intentos, TIMEOUT_INTENTOS) >= MAX_INTENTOS:
+            log_warning(f"[MFA] 🚫 Rate limit excedido para {usuario_correo}")
+            flash("❌ Demasiados intentos. Intenta en unos minutos", "alert")
+            return _pagina()
+        limites.anotar(clave_intentos)
         
         # Validación de formato
         if not codigo_ingresado or len(codigo_ingresado) != 6 or not codigo_ingresado.isdigit():
             log_warning(f"[MFA] ❌ Código inválido (formato) para {usuario_correo}")
             flash("❌ Código debe ser de 6 dígitos numéricos", "alert")
-            return render_template("verificar_codigo.html")
+            return _pagina()
         
         # Verificar código
         if codigo_ingresado != codigo_esperado:
             log_warning(f"[MFA] ❌ Código incorrecto para {usuario_correo}")
             flash("❌ Código incorrecto", "alert")
-            return render_template("verificar_codigo.html")
+            return _pagina()
         
         # Verificar expiración
         ahora = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
@@ -131,9 +163,14 @@ def verificar_codigo():
         session.modified = True
         
         # Limpiar rate limiting
-        INTENTOS_MFA.pop(str(usuario_id), None)
+        limites.limpiar(f"mfa:{usuario_id}")
+        session.pop("mfa_enviado", None)
         
         log_success(f"✅ [MFA] Usuario {usuario_correo} verificado completamente")
+        carrito_visitante = session.pop("cart_session_id", None)
+        if carrito_visitante:
+            migrar_carrito_sesion_a_usuario(carrito_visitante, usuario_id)
+
         log_info(f"[MFA] Estado final: logged_in={session.get('logged_in')}, mfa_verificado={session.get('mfa_verificado')}")
         
         flash("✅ Verificación exitosa. ¡Bienvenido!", "success")
@@ -163,38 +200,21 @@ def verificar_codigo():
             return redirect(url_for("cliente_principal.vista_cliente_principal"))
 
 
-    # ========== GET: GENERAR Y ENVIAR CÓDIGO ==========
-    log_info(f"[MFA] 📧 GET - Generando código para {usuario_correo}")
-    
-    # Generar código aleatorio
-    codigo = f"{random.randint(100000, 999999)}"
-    
-    # Calcular vencimiento (5 minutos)
-    ahora = datetime.datetime.now(datetime.timezone.utc)
-    vencimiento = (ahora + datetime.timedelta(minutes=5)).replace(tzinfo=None)
-    
-    # Guardar en sesión
-    session["codigo_mfa"] = codigo
-    session["mfa_expira"] = vencimiento
-    session.modified = True
-    
-    log_info(f"[MFA] Código generado para {usuario_correo}, vence: {vencimiento}")
-    
-    # Solo para el entorno local (Docker): muestra el código en la consola en vez de enviarlo
-    if os.getenv("MFA_CODIGO_EN_CONSOLA") == "1":
-        print(f"[MFA] Código de verificación para {usuario_correo}: {codigo}", flush=True)
-        return render_template("verificar_codigo.html")
+    # ========== GET: solo se envía si no hay un código vigente ==========
+    if _segundos_restantes():
+        return _pagina()
+    return _enviar_codigo(usuario_id, usuario_correo, usuario_nombre)
 
-    try:
-        # Enviar correo
-        enviar_codigo_verificacion(usuario_correo, codigo, usuario_nombre)
-        log_success(f"📧 [MFA] Código enviado exitosamente a {usuario_correo}")
-    except Exception as e:
-        log_error(f"❌ [MFA] Error enviando correo a {usuario_correo}: {e}")
-        flash("⚠️ Error enviando código. Por favor, intenta nuevamente.", "alert")
+
+@bp_mfa.route("/verificar-codigo/reenviar", methods=["POST"])
+def reenviar_codigo():
+    pendiente = session.get("pendiente_mfa") or {}
+    if not pendiente.get("usuario_id"):
         return redirect(url_for("login.vista_pantalla_login"))
-    
-    return render_template("verificar_codigo.html")
+    enviado = session.get("mfa_enviado")
+    if not enviado or (_ahora() - enviado).total_seconds() >= ESPERA_REENVIO:
+        _enviar_codigo(pendiente["usuario_id"], pendiente.get("usuario_correo"), pendiente.get("usuario_nombre"))
+    return redirect(url_for("mfa.verificar_codigo"))
 
 
 @bp_mfa.route("/acceso-no-autorizado", methods=["GET"])

@@ -5,6 +5,8 @@ Modelo y CRUD para el carrito de compras
 Soporta carritos para usuarios autenticados y sesiones temporales
 """
 
+import os
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional, List, Dict, Any
 from sqlalchemy import CheckConstraint, func
 from sqlalchemy.exc import SQLAlchemyError
@@ -119,7 +121,22 @@ class CartItem(db.Model):
         return data
 
 
+# Valores en centavos de peso colombiano
+ENVIO_GRATIS_DESDE = 100_000 * 100
+COSTO_ENVIO = 15_000 * 100
+# En Colombia el precio al público ya incluye el IVA; solo se suma aparte si se configura.
+IVA_PORCENTAJE = Decimal(os.getenv("IVA_PORCENTAJE", "0"))
+
+
 # ===================== CRUD =====================
+
+
+def buscar_carrito(usuario_id: Optional[int] = None, session_id: Optional[str] = None) -> Optional[Cart]:
+    """Carrito activo, sin crearlo."""
+    if not usuario_id and not session_id:
+        return None
+    filtro = {'usuario_id': usuario_id} if usuario_id else {'session_id': session_id}
+    return Cart.query.filter_by(activo=True, **filtro).first()
 
 def obtener_o_crear_carrito(usuario_id: Optional[int] = None, session_id: Optional[str] = None) -> Optional[Cart]:
     """
@@ -365,7 +382,7 @@ def migrar_carrito_sesion_a_usuario(session_id: str, usuario_id: int) -> bool:
             db.session.flush()
         
         # Migrar items
-        for session_item in session_cart.items:
+        for session_item in list(session_cart.items):
             # Verificar si el producto ya existe en el carrito del usuario
             existing_item = CartItem.query.filter_by(
                 cart_id=user_cart.id,
@@ -374,7 +391,8 @@ def migrar_carrito_sesion_a_usuario(session_id: str, usuario_id: int) -> bool:
             
             if existing_item:
                 # Sumar cantidades
-                existing_item.cantidad += session_item.cantidad
+                suma = existing_item.cantidad + session_item.cantidad
+                existing_item.cantidad = max(min(suma, existing_item.producto.stock), 1)
             else:
                 # Transferir item
                 session_item.cart_id = user_cart.id
@@ -392,50 +410,36 @@ def migrar_carrito_sesion_a_usuario(session_id: str, usuario_id: int) -> bool:
         return False
 
 
-def calcular_totales_carrito(cart_id: int) -> Dict[str, Any]:
+def calcular_totales_carrito(cart_id: Optional[int]) -> Dict[str, Any]:
     """
     Calcula todos los totales del carrito
     
     Args:
-        cart_id: ID del carrito
+        cart_id: ID del carrito (None si todavía no hay)
     
     Returns:
-        Diccionario con subtotal, impuestos, envío y total
+        Diccionario con subtotal, impuestos, envío y total, en pesos
     """
     try:
-        cart = db.session.get(Cart, cart_id)
-        if not cart:
-            return {
-                'subtotal': 0,
-                'impuestos': 0,
-                'envio': 0,
-                'total': 0,
-                'total_items': 0,
-                'envio_gratis': False
-            }
-        
-        # ✅ CORREGIDO: Acceso directo sin .all()
-        items_list = list(cart.items)
+        cart = db.session.get(Cart, cart_id) if cart_id else None
+        items_list = list(cart.items) if cart else []
         subtotal = sum(item.cantidad * item.precio_unitario for item in items_list)
         total_items = sum(item.cantidad for item in items_list)
-        
-        # Impuestos (10%)
-        impuestos = subtotal * 0.1
-        
-        # Envío (gratis si supera 100000 centavos = $1000)
-        envio = 0 if subtotal >= 100000 else 1500  # $15 de envío
-        
-        total = subtotal + impuestos + envio
-        
+
+        impuestos = int((subtotal * IVA_PORCENTAJE / 100).to_integral_value(ROUND_HALF_UP))
+        envio_gratis = subtotal >= ENVIO_GRATIS_DESDE
+        envio = 0 if envio_gratis or not items_list else COSTO_ENVIO
+
         return {
-            'subtotal': subtotal / 100,  # Convertir a decimal
+            'subtotal': subtotal / 100,
             'impuestos': impuestos / 100,
+            'iva_incluido': IVA_PORCENTAJE == 0,
             'envio': envio / 100,
-            'total': total / 100,
+            'total': (subtotal + impuestos + envio) / 100,
             'total_items': total_items,
-            'envio_gratis': subtotal >= 100000
+            'envio_gratis': envio_gratis
         }
-        
+
     except Exception as e:
         log_error(f"Error en calcular_totales_carrito: {str(e)}")
         return {

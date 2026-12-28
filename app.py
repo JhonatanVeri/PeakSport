@@ -19,17 +19,19 @@ from dotenv import load_dotenv
 from flask import Flask, render_template, session, jsonify
 from flask_session import Session
 from flask.cli import with_appcontext
+from werkzeug.middleware.proxy_fix import ProxyFix
 import click
 import traceback
 
 from Log_PeakSport import log_error, log_success, log_info
 from extensiones import mail
+from Seguridad.sesiones import cerrar_sesion_si_cambio_la_clave
 load_dotenv()
 
 # Importar configuración
 from config import (
     SECRET_KEY, FLASK_ENV, DEBUG, SQLALCHEMY_CONFIG, MAIL_DEFAULT_SENDER,
-    MAIL_PASSWORD, MAIL_PORT, MAIL_SERVER, MAIL_USE_TLS, MAIL_USERNAME
+    MAIL_PASSWORD, MAIL_PORT, MAIL_SERVER, MAIL_USE_TLS, MAIL_USERNAME, PROXIES, SESSION_COOKIE_SECURE
 )
 
 # -----------------------------
@@ -55,6 +57,8 @@ from Modelo_de_Datos_PostgreSQL_y_CRUD.password_reset import PasswordResetToken
 # ============================
 
 app = Flask(__name__)
+if PROXIES:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=PROXIES, x_proto=PROXIES)
 
 # Aplicar configuración de BD
 for key, value in SQLALCHEMY_CONFIG.items():
@@ -81,7 +85,7 @@ app.config['SESSION_KEY_PREFIX'] = 'peaksport:'
 # Cookie settings - CRÍTICO PARA MFA
 app.config['SESSION_COOKIE_NAME'] = 'peaksport_session'
 app.config['SESSION_COOKIE_HTTPONLY'] = True
-app.config['SESSION_COOKIE_SECURE'] = FLASK_ENV == 'production'  # HTTPS-only en producción
+app.config['SESSION_COOKIE_SECURE'] = SESSION_COOKIE_SECURE
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 # Debug mode
@@ -162,6 +166,12 @@ app.register_blueprint(bp_catalogo, url_prefix='/catalogo')
 app.register_blueprint(password_reset_bp)
 
 log_success("✅ Blueprints registrados correctamente (v2.5.1)")
+
+# ============================
+# SESIONES
+# ============================
+app.before_request(cerrar_sesion_si_cambio_la_clave)
+
 
 # ============================
 # RUTAS PRINCIPALES
@@ -359,7 +369,7 @@ if __name__ == '__main__':
     print("\n" + "="*70)
     print("🚀 INICIANDO PEAKSPORT v2.5.1 (MFA FIX)")
     print("="*70)
-    print(f"📍 Host: 0.0.0.0")
+    print(f"📍 Host: 127.0.0.1")
     print(f"📍 Puerto: 2323")
     print(f"📍 Entorno: {FLASK_ENV}")
     print(f"📍 Debug: {DEBUG}")
@@ -369,7 +379,7 @@ if __name__ == '__main__':
     
     app.run(
         debug=DEBUG,
-        host="0.0.0.0",
+        host="127.0.0.1",   # el servidor de desarrollo no se expone a la red
         port=2323,
         use_reloader=True
     )
