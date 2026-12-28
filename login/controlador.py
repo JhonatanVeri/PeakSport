@@ -9,7 +9,6 @@ CAMBIO CRÍTICO: Remover session.regenerate() - NO soportado en filesystem
 from flask import render_template, request, jsonify, session, redirect, url_for
 from werkzeug.security import generate_password_hash
 from functools import wraps
-from collections import defaultdict
 import re
 from datetime import datetime
 
@@ -19,6 +18,8 @@ from Modelo_de_Datos_PostgreSQL_y_CRUD.Usuarios import (
 from Log_PeakSport import log_info, log_error, log_critical, log_warning
 # Al inicio de login/controlador.py
 from utils import requiere_mfa  # ← Agregar esta línea
+from Seguridad import limites
+from Seguridad.sesiones import huella
 
 # =========================
 # CONSTANTES DE SEGURIDAD
@@ -30,34 +31,29 @@ MAX_LOGIN_ATTEMPTS = 5
 LOGIN_ATTEMPTS_TIMEOUT = 300  # 5 minutos
 SESSION_TIMEOUT = 1800  # 30 minutos
 
-# Rate limiting de login en memoria (por correo). Mismo patrón que Seguridad/mfa.py
-_INTENTOS_LOGIN = defaultdict(lambda: {"count": 0, "timestamp": None})
+# Los fallos se cuentan por correo e IP: quien falla desde otro sitio no bloquea al dueño.
+MAX_FALLOS_POR_IP = 30
+
+
+def _claves_login(correo: str) -> tuple[str, str]:
+    return f"login:{correo.lower()}:{request.remote_addr}", f"login-ip:{request.remote_addr}"
 
 
 def _verificar_rate_limit_login(correo: str) -> tuple[bool, str]:
-    """Verifica si el correo ha excedido el límite de intentos de login fallidos"""
-    ahora = datetime.now()
-    data = _INTENTOS_LOGIN[correo]
-
-    if data["timestamp"] and (ahora - data["timestamp"]).total_seconds() > LOGIN_ATTEMPTS_TIMEOUT:
-        data["count"] = 0
-        data["timestamp"] = None
-
-    if data["count"] >= MAX_LOGIN_ATTEMPTS:
-        tiempo_restante = int(LOGIN_ATTEMPTS_TIMEOUT - (ahora - data["timestamp"]).total_seconds())
-        return False, f"Demasiados intentos fallidos. Intenta en {max(tiempo_restante, 1)}s"
-
+    propia, por_ip = _claves_login(correo)
+    if (limites.cuantos(propia, LOGIN_ATTEMPTS_TIMEOUT) >= MAX_LOGIN_ATTEMPTS
+            or limites.cuantos(por_ip, LOGIN_ATTEMPTS_TIMEOUT) >= MAX_FALLOS_POR_IP):
+        return False, "Demasiados intentos fallidos. Intenta en unos minutos"
     return True, ""
 
 
 def _registrar_intento_login_fallido(correo: str) -> None:
-    data = _INTENTOS_LOGIN[correo]
-    data["count"] += 1
-    data["timestamp"] = datetime.now()
+    for clave in _claves_login(correo):
+        limites.anotar(clave)
 
 
 def _limpiar_intentos_login(correo: str) -> None:
-    _INTENTOS_LOGIN.pop(correo, None)
+    limites.limpiar(_claves_login(correo)[0])
 
 
 # =========================
@@ -200,8 +196,11 @@ def registrar_rutas(bp):
             # ✅ Login exitoso: limpiar contador de intentos fallidos
             _limpiar_intentos_login(correo)
 
-            # ✅ LIMPIAR SESIÓN COMPLETAMENTE
+            # ✅ LIMPIAR SESIÓN COMPLETAMENTE (el carrito de visitante se conserva hasta verificar)
+            carrito_visitante = session.get('cart_session_id')
             session.clear()
+            if carrito_visitante:
+                session['cart_session_id'] = carrito_visitante
 
             # Guardar datos en sesión (PERO sin verificación aún)
             # La identidad queda en espera: solo pasa a la sesión cuando se verifica el código
@@ -210,6 +209,7 @@ def registrar_rutas(bp):
                 'usuario_correo': usuario.correo,
                 'usuario_nombre': usuario.nombre_completo,
                 'usuario_rol': usuario.rol,
+                'huella': huella(usuario.contrasena),
             }
             session.permanent = True
 

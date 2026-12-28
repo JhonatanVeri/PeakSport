@@ -5,14 +5,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Entorno
-FLASK_ENV = os.getenv("FLASK_ENV", "development")
+FLASK_ENV = os.getenv("FLASK_ENV", "production")
 
 # Base de datos
 POSTGRES_URI = os.getenv("POSTGRES_URI")
 
-# Fallback local si no existe
 if not POSTGRES_URI:
-    POSTGRES_URI = "sqlite:///peaksport.db"
+    raise RuntimeError("Falta POSTGRES_URI: define la base de datos en el entorno o en .env")
 
 # Detectar si estamos ejecutando en Render
 ON_RENDER = os.getenv("RENDER") == "true"
@@ -53,7 +52,15 @@ else:
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
 
 # Secret key
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-key-change-in-production")
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError("Falta SECRET_KEY: define una clave larga y aleatoria en el entorno o en .env")
+
+# La cookie de sesión solo viaja por HTTPS en producción. En local por HTTP se pone en 0.
+SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "1" if FLASK_ENV == "production" else "0") == "1"
+
+# Cuántos proxies hay delante (0 si se expone directo). Sin esto todos comparten la IP del proxy.
+PROXIES = int(os.getenv("PROXIES", "0"))
 
 # DEBUG solo si es entorno de desarrollo Y no estamos en Render (defensa en profundidad
 # por si FLASK_ENV queda mal configurado en el despliegue).

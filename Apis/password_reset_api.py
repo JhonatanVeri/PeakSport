@@ -8,17 +8,18 @@ VERSIÓN: 3.1 - Con imports corregidos
 
 from flask import Blueprint, request, jsonify, url_for
 from datetime import datetime, timedelta
-from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.security import generate_password_hash
 from Modelo_de_Datos_PostgreSQL_y_CRUD.Usuarios import (
     obtener_usuario_por_correo
 )
 # 🔧 CORREGIDO: Cambiar "password_reset" → "passwordreset"
 from Modelo_de_Datos_PostgreSQL_y_CRUD.password_reset import (
-    crear_token_reset, obtener_token_reset, usar_token_reset,
+    crear_token_reset, obtener_token_reset,
     PasswordResetToken
 )
 from Modelo_de_Datos_PostgreSQL_y_CRUD.conexion_postgres import db
 from services.email_service import email_service
+from Seguridad import limites
 from Log_PeakSport import log_info, log_critical, log_error, log_warning
 import re
 
@@ -30,10 +31,6 @@ password_reset_bp = Blueprint(
     __name__,
     url_prefix='/api/auth'
 )
-
-# Rate limiting simple (usa Redis en producción)
-reset_attempts = {}
-
 
 @password_reset_bp.route('/forgot-password', methods=['POST'])
 def forgot_password():
@@ -61,24 +58,16 @@ def forgot_password():
                 'message': 'Si existe una cuenta con ese correo, recibirás un enlace en minutos'
             }), 200
 
-        # ✅ Rate limiting: máximo 3 intentos por IP/hora
+        # ✅ Rate limiting: máximo 3 solicitudes por IP/hora
         client_ip = request.remote_addr
         rate_key = f"reset:{client_ip}"
-
-        if rate_key in reset_attempts:
-            attempts, first_attempt = reset_attempts[rate_key]
-            if datetime.utcnow() - first_attempt < timedelta(hours=1):
-                if attempts >= 3:
-                    log_warning(f"Rate limit alcanzado para IP {client_ip}")
-                    return jsonify({
-                        'success': True,
-                        'message': 'Si existe una cuenta con ese correo, recibirás un enlace en minutos'
-                    }), 200
-                reset_attempts[rate_key] = (attempts + 1, first_attempt)
-            else:
-                reset_attempts[rate_key] = (1, datetime.utcnow())
-        else:
-            reset_attempts[rate_key] = (1, datetime.utcnow())
+        if limites.cuantos(rate_key, 3600) >= 3:
+            log_warning(f"Rate limit alcanzado para IP {client_ip}")
+            return jsonify({
+                'success': True,
+                'message': 'Si existe una cuenta con ese correo, recibirás un enlace en minutos'
+            }), 200
+        limites.anotar(rate_key)
 
         # Buscar usuario (sin revelar si existe)
         log_info(f"Buscando usuario con correo: {correo}")
@@ -275,48 +264,16 @@ def reset_password():
 
         log_info(f"✅ Usuario encontrado: {usuario.correo}")
 
-        # ✅ Actualizar contraseña directamente con hash
-        try:
-            # Hashear la nueva contraseña
-            nuevo_hash = generate_password_hash(nueva_contrasena)
-            log_info("🔒 Nuevo hash de contraseña generado")
-            
-            # Actualizar en el modelo
-            usuario.contrasena = nuevo_hash
-            
-            # Flush para ver el cambio antes del commit
-            db.session.flush()
-            log_info("✅ Cambio aplicado en sesión (flush)")
-            
-            # Commit a la base de datos
-            db.session.commit()
-            log_info("✅ Cambios guardados en BD (commit)")
-            
-            # Verificar que se guardó correctamente
-            db.session.refresh(usuario)
-            
-            # Verificar que el hash funciona
-            if check_password_hash(usuario.contrasena, nueva_contrasena):
-                log_info("✅ Verificación exitosa: El hash funciona correctamente")
-            else:
-                log_error("❌ ADVERTENCIA: El hash NO verifica correctamente")
-            
-            log_info(f"✅ Contraseña actualizada correctamente para usuario {usuario.id} ({usuario.correo})")
-            
-        except Exception as update_error:
+        # El token se consume y la contraseña cambia en la misma transacción: sirve una sola vez
+        consumidos = PasswordResetToken.query.filter_by(id=token_record.id, used=False).update(
+            {'used': True, 'used_at': datetime.utcnow()}, synchronize_session=False)
+        if consumidos != 1:
             db.session.rollback()
-            log_error(f"❌ Error al actualizar contraseña en BD: {str(update_error)}")
-            import traceback
-            log_error(f"Traceback: {traceback.format_exc()}")
-            return jsonify({
-                'success': False,
-                'error': 'Error al actualizar contraseña'
-            }), 500
+            return jsonify({'success': False, 'error': 'Enlace inválido'}), 400
 
-        # Marcar token como usado
-        log_info("🔒 Marcando token como usado...")
-        usar_token_reset(token_hash)
-        log_info("✅ Token marcado como usado")
+        usuario.contrasena = generate_password_hash(nueva_contrasena)
+        db.session.commit()
+        log_info(f"✅ Contraseña actualizada para usuario {usuario.id}")
 
         log_info("=" * 70)
         log_info("🎉 PROCESO DE RESET PASSWORD COMPLETADO EXITOSAMENTE")

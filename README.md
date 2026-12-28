@@ -167,9 +167,12 @@ flask run
 | Variable | Descripción |
 |---|---|
 | `POSTGRES_URI` | Cadena de conexión a PostgreSQL |
-| `SECRET_KEY` | Clave para firmar las sesiones |
+| `SECRET_KEY` | Clave para firmar las sesiones; obligatoria, igual que `POSTGRES_URI` |
+| `SESSION_COOKIE_SECURE` | `1` en producción; `0` para probar en local por HTTP |
+| `PROXIES` | Número de proxies delante de la aplicación; sin esto, detrás de uno los límites por IP son compartidos |
+| `IVA_PORCENTAJE` | `0` si los precios ya incluyen IVA |
 | `PUBLIC_BASE_URL` | Dirección pública del sitio (por ejemplo `https://tienda.ejemplo.com`); sin ella no se envían correos para restablecer la contraseña |
-| `FLASK_ENV` | `development` o `production` |
+| `FLASK_ENV` | `development` o `production` (por defecto) |
 | `MAIL_PASSWORD` | API key de SendGrid |
 | `MAIL_DEFAULT_SENDER` | Remitente de los correos |
 
