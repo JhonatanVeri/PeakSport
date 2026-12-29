@@ -11,9 +11,11 @@ import os
 import secrets
 
 from utils import enviar_codigo_verificacion
+from Modelo_de_Datos_PostgreSQL_y_CRUD.conexion_postgres import db
+from Modelo_de_Datos_PostgreSQL_y_CRUD.Usuarios import Usuario
 from Modelo_de_Datos_PostgreSQL_y_CRUD.Cart import migrar_carrito_sesion_a_usuario
 from Seguridad import limites
-from Log_PeakSport import log_info, log_warning, log_error, log_critical, log_success
+from Log_PeakSport import log_info, log_warning, log_error, log_success
 
 
 # =========================
@@ -153,6 +155,11 @@ def verificar_codigo():
         session.update(session.pop("pendiente_mfa"))
         session['logged_in'] = True
         session['mfa_verificado'] = True
+        # El código llegó a su correo: queda comprobado que es suyo
+        usuario = db.session.get(Usuario, session.get('usuario_id'))
+        if usuario and not usuario.verificacion:
+            usuario.verificacion = True
+            db.session.commit()
         
         # ✅ LIMPIAR DATOS TEMPORALES DE MFA
         session.pop("codigo_mfa", None)

@@ -21,25 +21,25 @@ def cambiar_a_administrador(correo: str):
             print(f"❌ No se encontró usuario con correo: {correo}")
             return False
         
-        print(f"✅ Usuario encontrado:")
+        print("✅ Usuario encontrado:")
         print(f"   - Correo: {usuario.correo}")
         print(f"   - Nombre: {usuario.nombre_completo}")
         print(f"   - Rol actual: {usuario.rol}")
         
         # Cambiar el rol a Administrador
         if usuario.rol == 'Administrador':
-            print(f"⚠️  El usuario ya es Administrador")
+            print("⚠️  El usuario ya es Administrador")
             return True
         
-        print(f"\n🔄 Cambiando rol a Administrador...")
+        print("\n🔄 Cambiando rol a Administrador...")
         usuario_actualizado = actualizar_usuario(usuario.id, rol='Administrador')
         
         if usuario_actualizado:
-            print(f"✅ Rol actualizado exitosamente!")
+            print("✅ Rol actualizado exitosamente!")
             print(f"   - Nuevo rol: {usuario_actualizado.rol}")
             return True
         else:
-            print(f"❌ Error al actualizar el rol")
+            print("❌ Error al actualizar el rol")
             return False
 
 

@@ -4,11 +4,9 @@ Autor: PeakSport Team
 Descripción: Servicio de Email usando SendGrid
 """
 
-from flask import render_template_string
 from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail, Email, To
 import os
-from Log_PeakSport import log_info, log_error, log_critical
+from Log_PeakSport import log_info, log_error
 
 
 class EmailService:

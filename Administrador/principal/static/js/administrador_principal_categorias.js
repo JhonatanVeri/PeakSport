@@ -198,11 +198,11 @@ function renderTable(items) {
       <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${c.id}</td>
       <td class="px-6 py-4 whitespace-nowrap">
         <div class="flex items-center gap-2">
-          <span class="text-sm font-medium text-gray-900">${c.nombre ?? ''}</span>
+          <span class="text-sm font-medium text-gray-900">${esc(c.nombre ?? '')}</span>
           ${c.padre_id ? '' : '<span class="badge badge-root">raíz</span>'}
         </div>
       </td>
-      <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-800">${c.slug ?? ''}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-800">${esc(c.slug ?? '')}</td>
       <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">${c.padre_id ?? '—'}</td>
       <td class="px-6 py-4 whitespace-nowrap text-sm">
         <div class="flex items-center gap-2">
@@ -268,7 +268,7 @@ function openModal(editId = null, cat = null, listaPadres = []) {
   txtDescripcion.value = cat?.descripcion || '';
 
   selPadre.innerHTML = `<option value="">(Sin padre) — raíz</option>` +
-    listaPadres.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+    listaPadres.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
   selPadre.value = cat?.padre_id || '';
 
   modal.classList.add('modal-open');
@@ -308,7 +308,7 @@ function mostrarModalEliminarCategoria(id, nombre) {
             <i class="fas fa-tag text-white text-2xl"></i>
           </div>
           <div class="flex-1 min-w-0">
-            <h3 class="font-semibold text-gray-900 truncate">${nombre}</h3>
+            <h3 class="font-semibold text-gray-900 truncate">${esc(nombre)}</h3>
             <p class="text-sm text-gray-600 mt-1">ID: ${id}</p>
           </div>
         </div>
@@ -495,7 +495,7 @@ async function loadCategorias() {
     if (!selPadreFiltro.dataset.init) {
       const roots = items.filter(x => !x.padre_id);
       selPadreFiltro.innerHTML = `<option value="">(Todas) Solo raíces</option>` +
-        roots.map(r => `<option value="${r.id}">${r.nombre}</option>`).join('');
+        roots.map(r => `<option value="${r.id}">${esc(r.nombre)}</option>`).join('');
       selPadreFiltro.dataset.init = '1';
     }
 

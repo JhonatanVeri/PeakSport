@@ -123,15 +123,6 @@ function buyNow() {
   // Aquí iría la lógica de redirección al checkout
 }
 
-function addToWishlist() {
-  if (!IS_LOGGED) {
-    showNotification('Inicia sesión', 'Debes iniciar sesión para guardar favoritos', 'warning');
-    return;
-  }
-  
-  showNotification('Agregado a favoritos', `${PRODUCTO.nombre} guardado en tu lista`, 'success');
-}
-
 function shareProduct() {
   if (navigator.share) {
     navigator.share({

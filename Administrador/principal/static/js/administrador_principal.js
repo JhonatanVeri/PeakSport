@@ -236,18 +236,18 @@
                 <div class="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center flex-shrink-0">
                   ${
                     imagenUrl
-                      ? `<img src="${imagenUrl}" alt="${p.nombre}" class="w-full h-full object-cover"
+                      ? `<img src="${esc(imagenUrl)}" alt="${esc(p.nombre)}" class="w-full h-full object-cover"
                            onerror="this.parentElement.innerHTML='<i class=&quot;fas fa-image text-gray-400&quot;></i>'">`
                       : `<i class="fas fa-image text-gray-400"></i>`
                   }
                 </div>
                 <div>
-                  <p class="text-sm font-medium text-gray-900">${p.nombre ?? ''}</p>
+                  <p class="text-sm font-medium text-gray-900">${esc(p.nombre ?? '')}</p>
                   <p class="text-xs text-gray-500">ID: ${p.id}</p>
                 </div>
               </div>
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-mono">${p.slug ?? ''}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-mono">${esc(p.slug ?? '')}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${precio}</td>
             <td class="px-6 py-4 whitespace-nowrap">${estadoBadge}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -260,10 +260,10 @@
                 </button>
                 <button
                   data-id="${p.id}"
-                  data-nombre="${(p.nombre || '').replace(/"/g, '&quot;')}"
-                  data-slug="${p.slug ?? ''}"
+                  data-nombre="${esc(p.nombre)}"
+                  data-slug="${esc(p.slug ?? '')}"
                   data-precio="${precio}"
-                  data-imagen_portada="${imagenUrl || ''}"
+                  data-imagen_portada="${esc(imagenUrl || '')}"
                   class="btn-delete text-red-600 hover:text-red-900 p-2 hover:bg-red-50 rounded-lg transition-all"
                   title="Eliminar">
                   <i class="fas fa-trash"></i>
@@ -299,15 +299,15 @@
             <div class="h-48 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center relative overflow-hidden">
               ${
                 imagenUrl
-                  ? `<img src="${imagenUrl}" alt="${p.nombre}" class="w-full h-full object-cover"
+                  ? `<img src="${esc(imagenUrl)}" alt="${esc(p.nombre)}" class="w-full h-full object-cover"
                        onerror="this.parentElement.innerHTML='<i class=&quot;fas fa-box text-gray-400 text-5xl&quot;></i>'">`
                   : `<i class="fas fa-box text-gray-400 text-5xl"></i>`
               }
               <div class="absolute top-3 right-3">${estadoBadge}</div>
             </div>
             <div class="p-5">
-              <h3 class="font-bold text-gray-900 text-lg mb-1 truncate" title="${p.nombre}">${p.nombre ?? 'Sin nombre'}</h3>
-              <p class="text-xs text-gray-500 mb-3 font-mono truncate">${p.slug ?? '-'}</p>
+              <h3 class="font-bold text-gray-900 text-lg mb-1 truncate" title="${esc(p.nombre)}">${esc(p.nombre ?? 'Sin nombre')}</h3>
+              <p class="text-xs text-gray-500 mb-3 font-mono truncate">${esc(p.slug ?? '-')}</p>
               <div class="flex items-center justify-between mb-4">
                 <span class="text-2xl font-bold text-green-600">${precio}</span>
                 <span class="text-xs text-gray-500">ID: ${p.id}</span>
@@ -321,10 +321,10 @@
                 </button>
                 <button
                   data-id="${p.id}"
-                  data-nombre="${(p.nombre || '').replace(/"/g, '&quot;')}"
-                  data-slug="${p.slug ?? ''}"
+                  data-nombre="${esc(p.nombre)}"
+                  data-slug="${esc(p.slug ?? '')}"
                   data-precio="${precio}"
-                  data-imagen_portada="${imagenUrl || ''}"
+                  data-imagen_portada="${esc(imagenUrl || '')}"
                   class="btn-delete flex-1 px-3 py-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg transition-all text-sm font-medium"
                   title="Eliminar">
                   <i class="fas fa-trash"></i>
@@ -821,8 +821,8 @@
                 ${consolidado.productos.map(p => `
                   <tr>
                     <td><strong>${p.id}</strong></td>
-                    <td>${p.nombre || '-'}</td>
-                    <td><small style="color: #666;">${p.slug || '-'}</small></td>
+                    <td>${esc(p.nombre || '-')}</td>
+                    <td><small style="color: #666;">${esc(p.slug || '-')}</small></td>
                     <td class="price-cell">${numberToCOP(p.precio_centavos, p.moneda || 'COP')}</td>
                     <td style="text-align: center;">
                       <span class="badge ${p.activo ? 'badge-active' : 'badge-inactive'}">
@@ -892,7 +892,7 @@
           <div class="relative rounded-xl overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 aspect-square mb-4">
             ${
               imagenUrl
-                ? `<img src="${imagenUrl}" alt="${producto.nombre}" class="w-full h-full object-cover"
+                ? `<img src="${esc(imagenUrl)}" alt="${esc(producto.nombre)}" class="w-full h-full object-cover"
                      onerror="console.error('Error cargando imagen:', this.src); this.style.display='none'; this.parentElement.innerHTML='<div class=&quot;w-full h-full flex items-center justify-center&quot;><i class=&quot;fas fa-box text-gray-400 text-6xl&quot;></i></div>';">`
                 : `<div class="w-full h-full flex items-center justify-center"><i class="fas fa-box text-gray-400 text-6xl"></i></div>`
             }
@@ -915,9 +915,9 @@
         <!-- Información -->
         <div>
           <div class="mb-6">
-            <p class="text-sm text-gray-500 font-medium uppercase mb-2">${producto.moneda || 'COP'}</p>
-            <h1 class="text-3xl font-bold text-gray-900 mb-3">${producto.nombre}</h1>
-            <p class="text-gray-600">${producto.descripcion || 'Sin descripción disponible'}</p>
+            <p class="text-sm text-gray-500 font-medium uppercase mb-2">${esc(producto.moneda || 'COP')}</p>
+            <h1 class="text-3xl font-bold text-gray-900 mb-3">${esc(producto.nombre)}</h1>
+            <p class="text-gray-600">${esc(producto.descripcion || 'Sin descripción disponible')}</p>
           </div>
 
           <div class="bg-gradient-to-r from-red-50 to-orange-50 rounded-xl p-4 mb-6">
@@ -928,7 +928,7 @@
           <div class="grid grid-cols-2 gap-4 mb-6">
             <div class="bg-blue-50 rounded-lg p-4">
               <p class="text-xs text-gray-600 font-semibold uppercase mb-1">SKU</p>
-              <p class="text-lg font-bold text-gray-900">${producto.sku || 'N/A'}</p>
+              <p class="text-lg font-bold text-gray-900">${esc(producto.sku || 'N/A')}</p>
             </div>
             <div class="bg-purple-50 rounded-lg p-4">
               <p class="text-xs text-gray-600 font-semibold uppercase mb-1">Stock</p>
@@ -1002,11 +1002,11 @@
       <div class="bg-gray-50 rounded-xl p-4 mb-6">
         <div class="flex items-center space-x-4">
           <div class="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100">
-            <img src="${src}" alt="${nombre}" class="w-full h-full object-cover" onerror="this.src='/static/img/no-image.png'"/>
+            <img src="${esc(src)}" alt="${esc(nombre)}" class="w-full h-full object-cover" onerror="this.src='/static/img/no-image.png'"/>
           </div>
           <div class="flex-1 min-w-0">
-            <h3 class="font-semibold text-gray-900 truncate">${nombre}</h3>
-            <p class="text-sm text-gray-600 mt-1">SKU: ${slug}</p>
+            <h3 class="font-semibold text-gray-900 truncate">${esc(nombre)}</h3>
+            <p class="text-sm text-gray-600 mt-1">SKU: ${esc(slug)}</p>
             <p class="text-sm font-medium text-gray-900 mt-1">${precio}</p>
           </div>
         </div>

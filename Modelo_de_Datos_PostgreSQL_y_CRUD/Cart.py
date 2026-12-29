@@ -7,7 +7,7 @@ Soporta carritos para usuarios autenticados y sesiones temporales
 
 import os
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Optional, List, Dict, Any
+from typing import Optional, Dict, Any
 from sqlalchemy import CheckConstraint, func
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -233,7 +233,7 @@ def agregar_item_carrito(
             nueva_cantidad = existing_item.cantidad + cantidad
             
             if producto.stock < nueva_cantidad:
-                log_warning(f"agregar_item_carrito: stock insuficiente para cantidad total")
+                log_warning("agregar_item_carrito: stock insuficiente para cantidad total")
                 return None
             
             existing_item.cantidad = nueva_cantidad

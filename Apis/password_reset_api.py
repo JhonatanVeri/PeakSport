@@ -7,7 +7,7 @@ VERSIÓN: 3.1 - Con imports corregidos
 """
 
 from flask import Blueprint, request, jsonify, url_for
-from datetime import datetime, timedelta
+from datetime import datetime
 from werkzeug.security import generate_password_hash
 from Modelo_de_Datos_PostgreSQL_y_CRUD.Usuarios import (
     obtener_usuario_por_correo
@@ -21,7 +21,7 @@ from Modelo_de_Datos_PostgreSQL_y_CRUD.conexion_postgres import db
 from services.email_service import email_service
 from Seguridad import limites
 from Log_PeakSport import log_info, log_critical, log_error, log_warning
-import re
+from Seguridad.contrasenas import validar_contrasena
 
 import config
 
@@ -189,7 +189,7 @@ def reset_password():
             }), 400
 
         token = data.get('token', '').strip()
-        nueva_contrasena = data.get('nueva_contrasena', '').strip()
+        nueva_contrasena = data.get('nueva_contrasena', '')
         
         log_info("📩 Token de reset recibido")
         log_info(f"🔐 Nueva contraseña recibida (longitud: {len(nueva_contrasena)})")
@@ -202,34 +202,10 @@ def reset_password():
                 'error': 'Datos incompletos'
             }), 400
 
-        if len(nueva_contrasena) < 8:
-            log_warning("❌ Contraseña muy corta")
-            return jsonify({
-                'success': False,
-                'error': 'La contraseña debe tener mínimo 8 caracteres'
-            }), 400
-
-        # Validar requisitos de seguridad
-        if not re.search(r'[A-Z]', nueva_contrasena):
-            log_warning("❌ Contraseña sin mayúscula")
-            return jsonify({
-                'success': False,
-                'error': 'La contraseña debe tener al menos una mayúscula'
-            }), 400
-        
-        if not re.search(r'[0-9]', nueva_contrasena):
-            log_warning("❌ Contraseña sin número")
-            return jsonify({
-                'success': False,
-                'error': 'La contraseña debe tener al menos un número'
-            }), 400
-        
-        if not re.search(r'[@$!%*?&]', nueva_contrasena):
-            log_warning("❌ Contraseña sin carácter especial")
-            return jsonify({
-                'success': False,
-                'error': 'La contraseña debe tener al menos un carácter especial (@$!%*?&)'
-            }), 400
+        es_valida, mensaje = validar_contrasena(nueva_contrasena)
+        if not es_valida:
+            log_warning(f"❌ {mensaje}")
+            return jsonify({'success': False, 'error': mensaje}), 400
 
         log_info("✅ Contraseña cumple requisitos de seguridad")
 

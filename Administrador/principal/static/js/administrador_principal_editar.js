@@ -176,7 +176,7 @@ function renderImagenes() {
   imagenesGrid.innerHTML = IMAGENES.map((img, idx) => {
     return `
       <div class="img-card" data-id="${img.id}" data-idx="${idx}">
-        <img class="img-thumb" src="${img.url}" alt="${img.alt ?? ''}">
+        <img class="img-thumb" src="${esc(img.url)}" alt="${esc(img.alt ?? '')}">
         <div>
           <div class="flex items-center gap-2">
             <span class="img-title">ID ${img.id}</span>
@@ -184,7 +184,7 @@ function renderImagenes() {
           </div>
           <div class="mt-2">
             <input class="img-alt" type="text" placeholder="Texto alternativo"
-                   value="${(img.alt ?? '').replace(/"/g,'&quot;')}" data-id="${img.id}">
+                   value="${esc(img.alt)}" data-id="${img.id}">
           </div>
           <div class="text-xs text-gray-500 mt-1">Orden: ${img.orden}</div>
         </div>
@@ -352,7 +352,7 @@ function mostrarModalEliminarImagen(imagenId, imagenUrl) {
       <div class="bg-gray-50 rounded-xl p-4 mb-6">
         <div class="flex items-center space-x-4">
           <div class="w-16 h-16 bg-gradient-to-br from-red-600 to-black rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
-            <img src="${imagenUrl}" alt="Imagen a eliminar" class="w-full h-full object-cover">
+            <img src="${esc(imagenUrl)}" alt="Imagen a eliminar" class="w-full h-full object-cover">
           </div>
           <div class="flex-1 min-w-0">
             <h3 class="font-semibold text-gray-900 truncate">Imagen ID: ${imagenId}</h3>

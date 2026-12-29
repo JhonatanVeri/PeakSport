@@ -9,7 +9,8 @@ IMPORTANTE: Este archivo debe reemplazar completamente el anterior
 import os
 import unicodedata
 import re
-from typing import Optional
+import io
+from PIL import Image
 from flask import (
     request, jsonify, session, redirect, url_for, current_app, abort
 )
@@ -17,10 +18,10 @@ from werkzeug.utils import secure_filename
 
 from utils import renderizar_vista_protegida, requiere_mfa
 
-from Log_PeakSport import log_info, log_warning, log_error, log_critical
-from Modelo_de_Datos_PostgreSQL_y_CRUD.conexion_postgres import db
+from Log_PeakSport import log_info, log_warning, log_error
+from Seguridad.parametros import entero
+from Seguridad.permisos import requiere_admin
 from Modelo_de_Datos_PostgreSQL_y_CRUD.Productos import (
-    Producto,
     crear_producto,
     obtener_producto_por_id,
     listar_productos,
@@ -68,21 +69,23 @@ ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
 def _allowed_image(filename: str) -> bool:
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_IMAGE_EXTENSIONS
 
-def _requiere_admin():
-    """Verifica rol de Administrador."""
-    user_dict = session.get("usuario") or {}
-    rol = user_dict.get("rol") or session.get("usuario_rol")
-    if rol != "Administrador":
-        log_warning(f"[seguridad] Acceso denegado (no es admin): {session.get('usuario_correo')}")
-        abort(403)
 
-def requiere_admin(fn):
-    from functools import wraps
-    @wraps(fn)
-    def wrapper(*args, **kwargs):
-        _requiere_admin()
-        return fn(*args, **kwargs)
-    return wrapper
+MAX_IMAGEN = 5 * 1024 * 1024
+FORMATOS = {"PNG", "JPEG", "WEBP", "GIF"}
+
+
+def _es_imagen(archivo) -> bool:
+    """Mira el contenido, no la extensión."""
+    datos = archivo.stream.read(MAX_IMAGEN + 1)
+    archivo.stream.seek(0)
+    if len(datos) > MAX_IMAGEN:
+        return False
+    try:
+        with Image.open(io.BytesIO(datos)) as imagen:
+            imagen.verify()
+            return imagen.format in FORMATOS
+    except Exception:
+        return False
 
 # =========================
 # Registro de rutas
@@ -99,8 +102,8 @@ def registrar_rutas(bp):
     @requiere_admin
     def vista_listado_productos():
         """Lista de productos con paginación y filtros"""
-        page = int(request.args.get("page", 1))
-        per_page = int(request.args.get("per_page", 20))
+        page = entero('page', 1)
+        per_page = entero('per_page', 20, 200)
         q = request.args.get("q", "").strip()
         activo = request.args.get("activo")
         categoria_id = request.args.get("categoria_id", type=int)
@@ -208,8 +211,8 @@ def registrar_rutas(bp):
     @requiere_admin
     def api_listar_productos():
         """Lista productos en formato JSON (API)"""
-        page = int(request.args.get("page", 1))
-        per_page = int(request.args.get("per_page", 20))
+        page = entero('page', 1)
+        per_page = entero('per_page', 20, 200)
         q = request.args.get("q", "").strip()
         activo = request.args.get("activo")
         categoria_id = request.args.get("categoria_id", type=int)
@@ -417,7 +420,7 @@ def registrar_rutas(bp):
             
             try:
                 categoria_id = int(payload.get("categoria_id"))
-            except (ValueError, TypeError) as e:
+            except (ValueError, TypeError):
                 log_warning(f"[audit] categoria_id inválido: {payload.get('categoria_id')} por {usuario_correo}")
                 return jsonify({"ok": False, "error": "categoria_id debe ser un número entero válido"}), 400
             
@@ -520,7 +523,7 @@ def registrar_rutas(bp):
 
         for idx, file in enumerate(files):
             filename = secure_filename(file.filename or "")
-            if not filename or not _allowed_image(filename):
+            if not filename or not _allowed_image(filename) or not _es_imagen(file):
                 log_warning(f"Archivo inválido omitido: {filename}")
                 continue
 
@@ -628,8 +631,8 @@ def registrar_rutas(bp):
     def vista_categorias():
         """Lista de categorías"""
         try:
-            page = int(request.args.get("page", 1))
-            per_page = int(request.args.get("per_page", 50))
+            page = entero('page', 1)
+            per_page = entero('per_page', 50, 200)
             padre_id = request.args.get("padre_id", type=int)
 
             cats, total = listar_categorias(padre_id=padre_id, page=page, per_page=per_page)
@@ -655,8 +658,8 @@ def registrar_rutas(bp):
     def api_listar_categorias():
         """Lista categorías (API)"""
         try:
-            page = int(request.args.get("page", 1))
-            per_page = int(request.args.get("per_page", 50))
+            page = entero('page', 1)
+            per_page = entero('per_page', 50, 200)
             padre_id = request.args.get("padre_id", type=int)
 
             cats, total = listar_categorias(padre_id=padre_id, page=page, per_page=per_page)

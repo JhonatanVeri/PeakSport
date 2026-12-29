@@ -15,7 +15,6 @@ Autor: Carlos Andrés Jiménez Sarmiento (CJ)
 Versión: 2.1.0 (Supabase)
 """
 
-import os
 import time
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import event, exc
