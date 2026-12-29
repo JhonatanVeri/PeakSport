@@ -30,6 +30,7 @@ Versión: 2.0.1
 """
 
 import logging
+import re
 from logging.handlers import RotatingFileHandler
 import os
 import inspect
@@ -48,6 +49,14 @@ FORMATO_FECHA_DOC = '%d/%m/%Y %I:%M %p'
 #-------------------------------------------------------------
 #                    FUNCIONES INTERNAS
 #-------------------------------------------------------------
+
+_CORREO = re.compile(r"([\w.+-])[\w.+-]*@([\w-]+(?:\.[\w-]+)+)")
+
+
+def _sin_correos(mensaje) -> str:
+    """Los registros no guardan direcciones completas: a***@dominio."""
+    return _CORREO.sub(r"\1***@\2", str(mensaje))
+
 
 def _archivo_llamador():
     """
@@ -118,7 +127,7 @@ def log_debug(mensaje: str):
     """
     logger = _configurar_logger('DEBUG')
     archivo = _archivo_llamador()
-    mensaje_log = f"[DEBUG] [{archivo}] {mensaje}"
+    mensaje_log = f"[DEBUG] [{archivo}] {_sin_correos(mensaje)}"
     logger.debug(mensaje_log)
     print(mensaje_log)
 
@@ -131,7 +140,7 @@ def log_info(mensaje: str):
     """
     logger = _configurar_logger('INFO')
     archivo = _archivo_llamador()
-    mensaje_log = f"[INFO] [{archivo}] {mensaje}"
+    mensaje_log = f"[INFO] [{archivo}] {_sin_correos(mensaje)}"
     logger.info(mensaje_log)
     print(mensaje_log)
 
@@ -144,7 +153,7 @@ def log_warning(mensaje: str):
     """
     logger = _configurar_logger('WARNING')
     archivo = _archivo_llamador()
-    mensaje_log = f"[WARNING] [{archivo}] {mensaje}"
+    mensaje_log = f"[WARNING] [{archivo}] {_sin_correos(mensaje)}"
     logger.warning(mensaje_log)
     print(mensaje_log)
 
@@ -157,7 +166,7 @@ def log_error(mensaje: str):
     """
     logger = _configurar_logger('ERROR')
     archivo = _archivo_llamador()
-    mensaje_log = f"[ERROR] [{archivo}] {mensaje}"
+    mensaje_log = f"[ERROR] [{archivo}] {_sin_correos(mensaje)}"
     logger.error(mensaje_log)
     print(mensaje_log)
 
@@ -170,7 +179,7 @@ def log_critical(mensaje: str):
     """
     logger = _configurar_logger('CRITICAL')
     archivo = _archivo_llamador()
-    mensaje_log = f"[CRITICAL] [{archivo}] {mensaje}"
+    mensaje_log = f"[CRITICAL] [{archivo}] {_sin_correos(mensaje)}"
     logger.critical(mensaje_log)
     print(mensaje_log)
 
@@ -185,7 +194,7 @@ def log_documentacion(mensaje: str):
     logger = _configurar_logger('DOCUMENTACION')
     archivo = _archivo_llamador()
     fecha_hora = datetime.now().strftime(FORMATO_FECHA_DOC)
-    mensaje_log = f"[DOC] {fecha_hora} - [{archivo}] {mensaje}"
+    mensaje_log = f"[DOC] {fecha_hora} - [{archivo}] {_sin_correos(mensaje)}"
     logger.info(mensaje_log)
     print(mensaje_log)
 
@@ -198,6 +207,6 @@ def log_success(mensaje: str):
     """
     logger = _configurar_logger('SUCCESS')
     archivo = _archivo_llamador()
-    mensaje_log = f"[SUCCESS] [{archivo}] {mensaje}"
+    mensaje_log = f"[SUCCESS] [{archivo}] {_sin_correos(mensaje)}"
     logger.info(mensaje_log)
     print(mensaje_log)

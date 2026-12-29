@@ -6,8 +6,7 @@ Usa: Producto, ProductoImagen, Categoria, Resena
 """
 
 from flask import request
-from typing import Optional, List, Dict, Any, Tuple
-from sqlalchemy.exc import SQLAlchemyError
+from typing import Optional, List, Dict, Any
 
 from Modelo_de_Datos_PostgreSQL_y_CRUD.conexion_postgres import db
 from Modelo_de_Datos_PostgreSQL_y_CRUD.Productos import Producto, listar_productos
@@ -15,6 +14,7 @@ from Modelo_de_Datos_PostgreSQL_y_CRUD.Producto_Imagenes import ProductoImagen
 from Modelo_de_Datos_PostgreSQL_y_CRUD.Categorias import Categoria
 from Modelo_de_Datos_PostgreSQL_y_CRUD.Resenas import obtener_estadisticas_producto
 from Log_PeakSport import log_info, log_error, log_warning
+from Seguridad.parametros import entero
 
 
 class CatalogoControlador:
@@ -45,6 +45,7 @@ class CatalogoControlador:
             Dict con productos, total, página, etc.
         """
         try:
+            filtros = {**(filtros or {}), "activo": True}  # catálogo público
             filtros = filtros or {}
             # Por defecto solo productos activos
             if 'activo' not in filtros:
@@ -68,7 +69,7 @@ class CatalogoControlador:
             log_error(f"Error en obtener_todos_productos: {str(e)}")
             return {
                 'success': False,
-                'error': str(e),
+                'error': 'Error interno del servidor',
                 'productos': [],
                 'total': 0
             }
@@ -85,7 +86,7 @@ class CatalogoControlador:
         """
         try:
             producto = db.session.get(Producto, producto_id)
-            if not producto:
+            if not producto or not producto.activo:
                 log_warning(f"Producto no encontrado: {producto_id}")
                 return None
             
@@ -138,7 +139,7 @@ class CatalogoControlador:
             return self.obtener_todos_productos(page=page, per_page=per_page, filtros=filtros)
         except Exception as e:
             log_error(f"Error en buscar_productos: {str(e)}")
-            return {'success': False, 'error': str(e), 'productos': []}
+            return {'success': False, 'error': 'Error interno del servidor', 'productos': []}
     
     def obtener_productos_por_categoria(self, 
                                        categoria_id: int,
@@ -172,7 +173,7 @@ class CatalogoControlador:
             return resultado
         except Exception as e:
             log_error(f"Error en obtener_productos_por_categoria: {str(e)}")
-            return {'success': False, 'error': str(e), 'productos': []}
+            return {'success': False, 'error': 'Error interno del servidor', 'productos': []}
     
     # ==================== CATEGORÍAS ====================
     
@@ -226,8 +227,8 @@ class CatalogoControlador:
             Dict con productos filtrados
         """
         try:
-            page = request.args.get('page', 1, type=int)
-            per_page = request.args.get('per_page', 12, type=int)
+            page = entero('page', 1)
+            per_page = entero('per_page', 12, 200)
             categoria_id = request.args.get('categoria_id', type=int)
             precio_min = request.args.get('precio_min', type=int)
             precio_max = request.args.get('precio_max', type=int)
@@ -271,7 +272,7 @@ class CatalogoControlador:
             }
         except Exception as e:
             log_error(f"Error en filtrar_productos: {str(e)}")
-            return {'success': False, 'error': str(e), 'productos': []}
+            return {'success': False, 'error': 'Error interno del servidor', 'productos': []}
     
     def ordenar_productos(self, criterio: str) -> List[Dict[str, Any]]:
         """

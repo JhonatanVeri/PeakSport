@@ -13,8 +13,6 @@ CAMBIOS v2.6.0:
 from flask import render_template, request, redirect, url_for, session, flash
 from flask_mail import Message
 from extensiones import mail
-import re
-from datetime import datetime
 from functools import wraps
 
 from Log_PeakSport import log_info, log_error, log_warning, log_debug, log_success

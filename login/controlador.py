@@ -7,24 +7,22 @@ CAMBIO CRÍTICO: Remover session.regenerate() - NO soportado en filesystem
 """
 
 from flask import render_template, request, jsonify, session, redirect, url_for
-from werkzeug.security import generate_password_hash
-from functools import wraps
 import re
 from datetime import datetime
 
 from Modelo_de_Datos_PostgreSQL_y_CRUD.Usuarios import (
-    verificar_credenciales, obtener_usuario_por_id, crear_usuario
+    verificar_credenciales, crear_usuario
 )
 from Log_PeakSport import log_info, log_error, log_critical, log_warning
 # Al inicio de login/controlador.py
 from utils import requiere_mfa  # ← Agregar esta línea
 from Seguridad import limites
+from Seguridad.contrasenas import validar_contrasena
 from Seguridad.sesiones import huella
 
 # =========================
 # CONSTANTES DE SEGURIDAD
 # =========================
-MIN_PASSWORD_LENGTH = 8
 ALLOWED_ROLES = {'Administrador', 'Cliente'}
 VALID_EMAIL_REGEX = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
 MAX_LOGIN_ATTEMPTS = 5
@@ -64,29 +62,6 @@ def _validar_email(email: str) -> bool:
     if not email or len(email) > 255:
         return False
     return bool(re.match(VALID_EMAIL_REGEX, email))
-
-
-def _validar_contraseña(password: str) -> tuple[bool, str]:
-    """
-    Valida fortaleza de contraseña.
-    Retorna (es_válida, mensaje_error)
-    """
-    if not password or len(password) < MIN_PASSWORD_LENGTH:
-        return False, f"Contraseña debe tener al menos {MIN_PASSWORD_LENGTH} caracteres"
-    
-    if not any(c.isupper() for c in password):
-        return False, "Contraseña debe contener al menos una mayúscula"
-    
-    if not any(c.islower() for c in password):
-        return False, "Contraseña debe contener al menos una minúscula"
-    
-    if not any(c.isdigit() for c in password):
-        return False, "Contraseña debe contener al menos un número"
-    
-    if not any(c in '!@#$%^&*()_+-=[]{}|;:,.<>?' for c in password):
-        return False, "Contraseña debe contener al menos un carácter especial"
-    
-    return True, ""
 
 
 def _validar_edad(fecha_nacimiento_str: str) -> tuple[bool, str]:
@@ -255,7 +230,7 @@ def registrar_rutas(bp):
                 return jsonify({'error': msg}), 400
 
             # ✅ Validar contraseña (NUEVO)
-            es_válida, msg = _validar_contraseña(contrasena)
+            es_válida, msg = validar_contrasena(contrasena)
             if not es_válida:
                 return jsonify({'error': msg}), 400
 

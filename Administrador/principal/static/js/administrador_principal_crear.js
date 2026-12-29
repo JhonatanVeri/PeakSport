@@ -103,8 +103,8 @@ async function cargarCategorias() {
 
     lista.innerHTML = data.items.map(c => `
       <label class="flex items-center gap-2 px-3 py-2 border rounded-xl hover:bg-gray-50 cursor-pointer transition">
-        <input type="checkbox" class="h-4 w-4 categoria-check" value="${c.id}" data-nombre="${c.nombre}">
-        <span class="text-sm">${c.nombre}</span>
+        <input type="checkbox" class="h-4 w-4 categoria-check" value="${c.id}" data-nombre="${esc(c.nombre)}">
+        <span class="text-sm">${esc(c.nombre)}</span>
       </label>
     `).join('');
 

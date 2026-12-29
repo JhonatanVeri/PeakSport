@@ -59,8 +59,8 @@ function showNotification(title, message, type = 'info') {
     <div class="flex items-start space-x-3">
       <i class="${icons[type]} text-xl mt-1"></i>
       <div>
-        <div class="font-bold text-lg">${title}</div>
-        <div class="text-gray-300 text-sm mt-1">${message}</div>
+        <div class="font-bold text-lg">${esc(title)}</div>
+        <div class="text-gray-300 text-sm mt-1">${esc(message)}</div>
       </div>
     </div>
   `;
@@ -137,10 +137,10 @@ async function cargarCategorias() {
     
     lista.innerHTML = (data.categorias || []).map(cat => `
       <button 
-        onclick="filterByCategory(${cat.id}, '${cat.nombre}')" 
+        onclick="filterByCategory(${cat.id}, ${esc(JSON.stringify(cat.nombre))})" 
         class="category-btn w-full text-left px-4 py-3 rounded-xl transition-all hover:bg-white/10 text-gray-300"
         data-category-id="${cat.id}">
-        <i class="fas fa-tag mr-3"></i>${cat.nombre}
+        <i class="fas fa-tag mr-3"></i>${esc(cat.nombre)}
         <span class="text-xs text-gray-500 ml-2">(${cat.cantidad_productos || 0})</span>
       </button>
     `).join('');
@@ -188,9 +188,9 @@ function renderizarProductos() {
     return `
       <div class="glass-card rounded-3xl card-hover p-7 border border-white/10 group fade-in" style="animation-delay: ${index * 0.06}s">
         <div class="relative mb-6 overflow-hidden rounded-xl">
-          <img src="${imagen}" 
+          <img src="${esc(imagen)}" 
                class="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500" 
-               alt="${p.nombre}" 
+               alt="${esc(p.nombre)}" 
                onerror="this.src='https://via.placeholder.com/300x300?text=PeakSport'">
           <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
           ${p.stock < 10 && p.stock > 0 ? `
@@ -204,8 +204,8 @@ function renderizarProductos() {
             </div>
           ` : ''}
         </div>
-        <h4 class="font-bold text-xl mb-2 text-white group-hover:text-red-400 transition-colors line-clamp-2">${p.nombre}</h4>
-        <p class="text-gray-400 text-sm mb-4 line-clamp-2">${p.descripcion || 'Producto de alta calidad'}</p>
+        <h4 class="font-bold text-xl mb-2 text-white group-hover:text-red-400 transition-colors line-clamp-2">${esc(p.nombre)}</h4>
+        <p class="text-gray-400 text-sm mb-4 line-clamp-2">${esc(p.descripcion || 'Producto de alta calidad')}</p>
         <div class="flex items-center justify-between mb-6">
           <span class="text-2xl font-bold text-red-400">${formatearPrecio(p.precio_actual)}</span>
           <div class="flex items-center space-x-1">
@@ -215,13 +215,13 @@ function renderizarProductos() {
         </div>
         <div class="grid grid-cols-2 gap-3">
           <button 
-            onclick="verDetalle('${p.slug}')"
+            onclick="verDetalle(${esc(JSON.stringify(p.slug))})"
             class="w-full glass-card text-white py-3 rounded-xl hover:bg-white/10 transition-all font-medium">
             Ver
           </button>
           <button 
             class="w-full gradient-bg text-white py-3 rounded-xl hover:scale-105 transition-all font-medium elegant-shadow ${p.stock === 0 ? 'opacity-50 cursor-not-allowed' : ''}" 
-            onclick="addToCart(${p.id}, '${p.nombre.replace(/'/g, "\\'")}', ${p.precio_actual})"
+            onclick="addToCart(${p.id}, ${esc(JSON.stringify(p.nombre))}, ${p.precio_actual})"
             ${p.stock === 0 ? 'disabled' : ''}>
             <i class="fas fa-cart-plus mr-2"></i>${p.stock === 0 ? 'Agotado' : 'Agregar'}
           </button>

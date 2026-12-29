@@ -6,7 +6,7 @@ Maneja vistas y rutas relacionadas con el carrito
 
 import os
 import uuid
-from flask import Blueprint, render_template, session, redirect, url_for, jsonify, request
+from flask import Blueprint, render_template, session, jsonify, request
 from Log_PeakSport import log_info, log_error, log_warning
 
 from Modelo_de_Datos_PostgreSQL_y_CRUD.Cart import (

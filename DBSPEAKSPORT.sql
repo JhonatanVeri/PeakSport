@@ -105,3 +105,101 @@ FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_productos_updated
 BEFORE UPDATE ON productos
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- ====== Carrito, reseñas y seguridad (generado desde los modelos) ======
+CREATE TABLE intentos_seguridad (
+    id SERIAL NOT NULL,
+    clave VARCHAR(320) NOT NULL,
+    momento TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_intentos_seguridad_clave ON intentos_seguridad (clave);
+
+CREATE INDEX ix_intentos_seguridad_momento ON intentos_seguridad (momento);
+
+CREATE TABLE carts (
+    id BIGSERIAL NOT NULL,
+    usuario_id BIGINT,
+    session_id VARCHAR(255),
+    activo BOOLEAN DEFAULT TRUE NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY(usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_carts_session_id ON carts (session_id);
+
+CREATE INDEX ix_carts_usuario_id ON carts (usuario_id);
+
+CREATE TABLE password_reset_tokens (
+    id BIGSERIAL NOT NULL,
+    usuario_id BIGINT NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    expires_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    used BOOLEAN NOT NULL,
+    used_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    ip_address VARCHAR(45),
+    PRIMARY KEY (id),
+    FOREIGN KEY(usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_password_reset_tokens_expires_at ON password_reset_tokens (expires_at);
+
+CREATE UNIQUE INDEX ix_password_reset_tokens_token_hash ON password_reset_tokens (token_hash);
+
+CREATE INDEX ix_password_reset_tokens_usuario_id ON password_reset_tokens (usuario_id);
+
+CREATE TABLE cart_items (
+    id BIGSERIAL NOT NULL,
+    cart_id BIGINT NOT NULL,
+    producto_id BIGINT NOT NULL,
+    cantidad INTEGER DEFAULT '1' NOT NULL,
+    precio_unitario BIGINT NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT chk_cantidad_positiva CHECK (cantidad > 0),
+    CONSTRAINT chk_precio_unitario_no_negativo CHECK (precio_unitario >= 0),
+    FOREIGN KEY(cart_id) REFERENCES carts (id) ON DELETE CASCADE,
+    FOREIGN KEY(producto_id) REFERENCES productos (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_cart_items_cart_id ON cart_items (cart_id);
+
+CREATE INDEX ix_cart_items_producto_id ON cart_items (producto_id);
+
+CREATE TABLE resenas (
+    id BIGSERIAL NOT NULL,
+    producto_id BIGINT NOT NULL,
+    usuario_id BIGINT NOT NULL,
+    calificacion INTEGER NOT NULL,
+    comentario TEXT NOT NULL,
+    compra_verificada BOOLEAN DEFAULT FALSE NOT NULL,
+    visible BOOLEAN DEFAULT TRUE,
+    estado VARCHAR(20) DEFAULT 'pendiente',
+    motivo_moderacion TEXT,
+    num_reportes INTEGER DEFAULT '0',
+    moderado_por BIGINT,
+    moderado_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT chk_calificacion_rango CHECK (calificacion >= 1 AND calificacion <= 5),
+    CONSTRAINT chk_comentario_minimo CHECK (LENGTH(comentario) >= 10),
+    FOREIGN KEY(producto_id) REFERENCES productos (id) ON DELETE CASCADE,
+    FOREIGN KEY(usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE,
+    FOREIGN KEY(moderado_por) REFERENCES usuarios (id) ON DELETE SET NULL
+);
+
+CREATE INDEX idx_resenas_producto_fecha ON resenas (producto_id, created_at);
+
+CREATE INDEX idx_resenas_usuario_fecha ON resenas (usuario_id, created_at);
+
+CREATE INDEX ix_resenas_moderado_por ON resenas (moderado_por);
+
+CREATE INDEX ix_resenas_producto_id ON resenas (producto_id);
+
+CREATE INDEX ix_resenas_usuario_id ON resenas (usuario_id);

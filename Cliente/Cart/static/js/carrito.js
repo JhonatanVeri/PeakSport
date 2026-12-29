@@ -77,16 +77,16 @@ function renderizarItems(items, totales) {
     itemDiv.innerHTML = `
       <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-6">
         <div class="flex-shrink-0">
-          <img src="${img}" 
-               alt="${nombreProducto}" 
+          <img src="${esc(img)}" 
+               alt="${esc(nombreProducto)}" 
                class="w-20 h-20 sm:w-24 sm:h-24 rounded-lg object-cover border border-white/20" 
                onerror="this.src='https://via.placeholder.com/100?text=Imagen+no+disponible'">
         </div>
         
         <div class="flex-1 space-y-2">
           <div>
-            <h4 class="font-bold text-white text-sm sm:text-base">${nombreProducto}</h4>
-            ${descripcion ? `<p class="text-gray-400 text-xs sm:text-sm line-clamp-2">${descripcion}</p>` : ''}
+            <h4 class="font-bold text-white text-sm sm:text-base">${esc(nombreProducto)}</h4>
+            ${descripcion ? `<p class="text-gray-400 text-xs sm:text-sm line-clamp-2">${esc(descripcion)}</p>` : ''}
           </div>
           
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0">

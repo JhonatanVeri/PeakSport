@@ -47,7 +47,7 @@ function formatearPrecio(precio, moneda = 'COP') {
     'EUR': (p) => `€${p.toFixed(2)}`
   };
   
-  return formatters[moneda] ? formatters[moneda](precio) : `${moneda} ${precio}`;
+  return formatters[moneda] ? formatters[moneda](precio) : `${esc(moneda)} ${precio}`;
 }
 
 /**
@@ -261,14 +261,14 @@ function cardHtml(p) {
             No disponible
           </div>
         ` : ''}
-        <img src="${img}" 
+        <img src="${esc(img)}" 
              class="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500" 
-             alt="${nombre}" 
+             alt="${esc(nombre)}" 
              onerror="this.src='https://via.placeholder.com/300x300?text=PeakSport'">
         <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
       </div>
-      <h4 class="font-bold text-xl mb-2 text-white group-hover:text-red-400 transition-colors line-clamp-2">${nombre}</h4>
-      <p class="text-gray-400 text-sm mb-4">${moneda}</p>
+      <h4 class="font-bold text-xl mb-2 text-white group-hover:text-red-400 transition-colors line-clamp-2">${esc(nombre)}</h4>
+      <p class="text-gray-400 text-sm mb-4">${esc(moneda)}</p>
       <div class="flex items-center justify-between mb-6">
         <div class="flex items-center space-x-2">
           <span class="text-2xl font-bold text-red-400">${formatearPrecio(precio, moneda)}</span>
@@ -283,11 +283,11 @@ function cardHtml(p) {
       </div>
       <div class="grid grid-cols-2 gap-3">
         <button class="w-full glass-card text-white py-3 rounded-xl hover:bg-white/10 transition-all font-medium"
-                onclick="verDetalle('${slug}')">
+                onclick="verDetalle(${esc(JSON.stringify(slug))})">
           Ver
         </button>
         <button class="w-full gradient-bg text-white py-3 rounded-xl hover:scale-105 transition-all font-medium elegant-shadow ${!activo || stock === 0 ? 'opacity-50 cursor-not-allowed' : ''}"
-                onclick="addToCart(${p.id || 0}, '${nombre.replace(/'/g, "\\'")}', ${precio})"
+                onclick="addToCart(${p.id || 0}, ${esc(JSON.stringify(nombre))}, ${precio})"
                 ${!activo || stock === 0 ? 'disabled' : ''}>
           <i class="fas fa-cart-plus mr-2"></i> Agregar
         </button>

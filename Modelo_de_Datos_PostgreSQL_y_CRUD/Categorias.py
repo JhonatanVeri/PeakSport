@@ -9,7 +9,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 
 from Modelo_de_Datos_PostgreSQL_y_CRUD.conexion_postgres import db
-from Log_PeakSport import log_info, log_warning, log_error, log_critical
+from Log_PeakSport import log_info, log_warning, log_error
 
 
 class Categoria(db.Model):

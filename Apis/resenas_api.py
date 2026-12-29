@@ -7,10 +7,11 @@ Versión: 2.0.0 (Con moderación)
 """
 
 from flask import Blueprint, request, jsonify, session
-from functools import wraps
 from typing import Dict, Any
 
 from Log_PeakSport import log_info, log_warning, log_error
+from Seguridad.parametros import entero
+from Seguridad.permisos import requiere_admin
 
 # Importar funciones CRUD de reseñas
 from Modelo_de_Datos_PostgreSQL_y_CRUD.Resenas import (
@@ -54,22 +55,6 @@ def verificar_autenticacion() -> Dict[str, Any]:
     }
 
 
-def requiere_admin(fn):
-    """Decorator para verificar rol de administrador"""
-    @wraps(fn)
-    def wrapper(*args, **kwargs):
-        user_dict = session.get("usuario") or {}
-        rol = user_dict.get("rol") or session.get("usuario_rol")
-        
-        if not session.get("mfa_verificado") or rol != "Administrador":
-            usuario_correo = session.get('usuario_correo', 'desconocido')
-            log_warning(f"[seguridad] Acceso denegado a reseñas (no es admin): {usuario_correo}")
-            return jsonify({'ok': False, 'error': 'Acceso denegado. Se requiere rol de administrador'}), 403
-        
-        return fn(*args, **kwargs)
-    return wrapper
-
-
 def respuesta_error(mensaje: str, codigo: int = 400) -> tuple:
     """Helper para respuestas de error consistentes"""
     return jsonify({
@@ -104,8 +89,8 @@ def obtener_resenas_producto(producto_id: int):
     """
     try:
         # Parámetros de paginación
-        page = request.args.get('page', 1, type=int)
-        per_page = request.args.get('per_page', 10, type=int)
+        page = entero('page', 1)
+        per_page = entero('per_page', 10, 200)
         orden = request.args.get('orden', 'recientes', type=str)
         
         # Validar parámetros
@@ -124,7 +109,7 @@ def obtener_resenas_producto(producto_id: int):
         )
         
         # Serializar reseñas
-        resenas_dict = [r.to_dict() for r in resenas]
+        resenas_dict = [r.publico() for r in resenas]
         
         # Obtener estadísticas (solo de reseñas aprobadas)
         estadisticas = obtener_estadisticas_producto(producto_id, solo_visibles=True)
@@ -234,10 +219,14 @@ def obtener_resena(resena_id: int):
     try:
         resena = obtener_resena_por_id(resena_id)
         
-        if not resena:
+        auth = verificar_autenticacion()
+        es_suya = bool(resena) and auth['autenticado'] and resena.usuario_id == auth['usuario_id']
+        es_admin = bool(session.get('mfa_verificado')) and session.get('usuario_rol') == 'Administrador'
+        publicada = bool(resena) and resena.estado == 'aprobada' and resena.visible
+        if not (publicada or es_suya or es_admin):
             return respuesta_error("Reseña no encontrada", 404)
         
-        return respuesta_exito(data=resena.to_dict())
+        return respuesta_exito(data=resena.to_dict() if es_suya or es_admin else resena.publico())
         
     except Exception as e:
         log_error(f"Error en obtener_resena: {str(e)}")
@@ -394,8 +383,8 @@ def obtener_mis_resenas():
             return respuesta_error("Debes iniciar sesión", 401)
         
         # Parámetros de paginación
-        page = request.args.get('page', 1, type=int)
-        per_page = request.args.get('per_page', 10, type=int)
+        page = entero('page', 1)
+        per_page = entero('per_page', 10, 200)
         
         # Validar parámetros
         if page < 1:
@@ -436,8 +425,8 @@ def api_listar_resenas():
     Lista todas las reseñas con filtros (para administrador)
     """
     try:
-        page = int(request.args.get('page', 1))
-        per_page = int(request.args.get('per_page', 20))
+        page = entero('page', 1)
+        per_page = entero('per_page', 20, 200)
         producto_id = request.args.get('producto_id', type=int)
         estado = request.args.get('estado', '').strip()
         q = request.args.get('q', '').strip()

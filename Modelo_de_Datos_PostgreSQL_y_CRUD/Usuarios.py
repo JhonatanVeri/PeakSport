@@ -76,16 +76,7 @@ class Usuario(db.Model):
             
             return resultado
             
-        except Exception as hash_error:
-            # ⚠️ Fallback SOLO si el hash está corrupto (nunca debería ocurrir en producción)
-            log_warning(f"check_password: Exception al validar hash para {self.correo}: {str(hash_error)}")
-            
-            # Fallback: comparación de texto plano (solo si está mal guardado)
-            if self.contrasena == raw_password:
-                log_warning(f"check_password: ⚠️ Contraseña validada como TEXTO PLANO (mala práctica) para {self.correo}")
-                return True
-            
-            log_error(f"check_password: ❌ Ambas validaciones fallaron para {self.correo}")
+        except Exception:
             return False
 
     def __repr__(self):

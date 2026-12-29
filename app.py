@@ -26,6 +26,7 @@ import traceback
 from Log_PeakSport import log_error, log_success, log_info
 from extensiones import mail
 from Seguridad.sesiones import cerrar_sesion_si_cambio_la_clave
+from Seguridad.origen import rechazar_otros_origenes
 load_dotenv()
 
 # Importar configuración
@@ -40,17 +41,6 @@ from config import (
 from Modelo_de_Datos_PostgreSQL_y_CRUD.conexion_postgres import db
 
 # Importar modelos
-from Modelo_de_Datos_PostgreSQL_y_CRUD import (
-    Usuarios,
-    Productos,
-    Producto_Imagenes,
-    Categorias,
-    Resena,
-    Cart,
-    CartItem
-)
-from Modelo_de_Datos_PostgreSQL_y_CRUD.associations import producto_categorias
-from Modelo_de_Datos_PostgreSQL_y_CRUD.password_reset import PasswordResetToken
 
 # ============================
 # CREAR APP
@@ -71,6 +61,7 @@ log_info("⚙️ Configurando sistema de sesiones...")
 
 app.config['SESSION_TYPE'] = 'filesystem'
 app.config['SECRET_KEY'] = SECRET_KEY
+app.config['MAX_CONTENT_LENGTH'] = 20 * 1024 * 1024  # varias imágenes por petición
 
 # ✅ CRÍTICO: Configurar sesión permanente
 app.config['SESSION_PERMANENT'] = True
@@ -129,7 +120,7 @@ print("   - ✅ Sesión MFA Corregida")
 print("="*70)
 print(f"📍 Entorno: {FLASK_ENV}")
 print(f"📍 Debug: {DEBUG}")
-print(f"📍 Sesión: filesystem (30 min)")
+print("📍 Sesión: filesystem (30 min)")
 _db_uri = SQLALCHEMY_CONFIG.get('SQLALCHEMY_DATABASE_URI', '')
 _db_uri_oculta = re.sub(r'://([^:]+):[^@]+@', r'://\1:***@', _db_uri)
 print(f"📍 Base de datos: {_db_uri_oculta[:60]}...")
@@ -170,6 +161,7 @@ log_success("✅ Blueprints registrados correctamente (v2.5.1)")
 # ============================
 # SESIONES
 # ============================
+app.before_request(rechazar_otros_origenes)
 app.before_request(cerrar_sesion_si_cambio_la_clave)
 
 
@@ -222,7 +214,7 @@ def health_check():
     """Endpoint para verificar salud de la aplicación"""
     try:
         with app.app_context():
-            result = db.session.execute(db.text("SELECT 1"))
+            db.session.execute(db.text("SELECT 1"))
         
         return jsonify({
             'status': 'healthy',
@@ -245,7 +237,7 @@ def health_check():
         log_error(f"[health_check] error: {e}")
         return jsonify({
             'status': 'unhealthy',
-            'error': str(e)
+            'error': 'Error interno del servidor'
         }), 500
 
 
@@ -284,6 +276,11 @@ def pagina_no_encontrada(error):
         return render_template('404.html'), 404
     except Exception:
         return "<h1>404 - Página no encontrada</h1>", 404
+
+
+@app.errorhandler(413)
+def demasiado_grande(error):
+    return jsonify({'ok': False, 'error': 'Los archivos superan 20 MB'}), 413
 
 
 @app.errorhandler(500)
@@ -369,12 +366,12 @@ if __name__ == '__main__':
     print("\n" + "="*70)
     print("🚀 INICIANDO PEAKSPORT v2.5.1 (MFA FIX)")
     print("="*70)
-    print(f"📍 Host: 127.0.0.1")
-    print(f"📍 Puerto: 2323")
+    print("📍 Host: 127.0.0.1")
+    print("📍 Puerto: 2323")
     print(f"📍 Entorno: {FLASK_ENV}")
     print(f"📍 Debug: {DEBUG}")
-    print(f"📍 Características: Productos | Reseñas | Usuarios | Categorías")
-    print(f"                    Carrito | Catálogo | Password Reset | MFA")
+    print("📍 Características: Productos | Reseñas | Usuarios | Categorías")
+    print("                    Carrito | Catálogo | Password Reset | MFA")
     print("="*70 + "\n")
     
     app.run(

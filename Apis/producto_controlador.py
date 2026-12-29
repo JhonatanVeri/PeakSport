@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from flask import request, jsonify
 from Log_PeakSport import log_info, log_error, log_warning
+from Seguridad.parametros import entero
 from Modelo_de_Datos_PostgreSQL_y_CRUD.Productos import (
     listar_productos, obtener_producto_por_slug
 )
@@ -56,17 +57,15 @@ def registrar_rutas(bp):
             filtros = {}
             q = request.args.get('q')
             categoria_id = request.args.get('categoria_id', type=int)
-            activo = request.args.get('activo')
             
             if q: 
                 filtros['q'] = q
             if categoria_id is not None: 
                 filtros['categoria_id'] = categoria_id
-            if activo is not None: 
-                filtros['activo'] = (activo.lower() == 'true')
+            filtros['activo'] = True  # los inactivos solo se ven en el panel
 
-            page = request.args.get('page', default=1, type=int)
-            per_page = request.args.get('per_page', default=100, type=int)
+            page = entero('page', 1)
+            per_page = entero('per_page', 100, 200)
 
             items, total = listar_productos(filtros=filtros, page=page, per_page=per_page)
             data = [_to_card(p) for p in items]
@@ -121,7 +120,7 @@ def registrar_rutas(bp):
         """
         try:
             prod = obtener_producto_por_slug(slug)
-            if not prod:
+            if not prod or not prod.activo:
                 log_warning(f"[productos] Producto no encontrado slug: {slug}")
                 return jsonify({
                     "success": False,

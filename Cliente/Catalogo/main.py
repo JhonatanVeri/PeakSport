@@ -8,6 +8,7 @@ Rutas: /catalogo, /catalogo/api/...
 from flask import Blueprint, render_template, jsonify, request, session
 from Cliente.Catalogo.controlador import CatalogoControlador
 from Log_PeakSport import log_info, log_error
+from Seguridad.parametros import entero
 
 # Crear blueprint
 bp_catalogo = Blueprint(
@@ -46,7 +47,7 @@ def vista_catalogo():
         )
     except Exception as e:
         log_error(f"Error en vista_catalogo: {str(e)}")
-        return f"<h1>Error cargando el catálogo</h1><p>{str(e)}</p>", 500
+        return "<h1>Error cargando el catálogo</h1>", 500
 
 
 # ==================== RUTAS API ====================
@@ -64,8 +65,8 @@ def api_listar_productos():
         JSON con productos, total, página, etc.
     """
     try:
-        page = request.args.get('page', 1, type=int)
-        per_page = request.args.get('per_page', 12, type=int)
+        page = entero('page', 1)
+        per_page = entero('per_page', 12, 200)
         
         # Validaciones
         page = max(1, page)
@@ -78,7 +79,7 @@ def api_listar_productos():
         return jsonify(resultado)
     except Exception as e:
         log_error(f"Error en api_listar_productos: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Error interno del servidor'}), 500
 
 
 @bp_catalogo.route('/api/productos/<int:producto_id>', methods=['GET'])
@@ -101,7 +102,7 @@ def api_obtener_producto(producto_id):
         return jsonify({'success': True, 'producto': producto})
     except Exception as e:
         log_error(f"Error en api_obtener_producto {producto_id}: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Error interno del servidor'}), 500
 
 
 @bp_catalogo.route('/api/productos/slug/<slug>', methods=['GET'])
@@ -124,7 +125,7 @@ def api_obtener_por_slug(slug):
         return jsonify({'success': True, 'producto': producto})
     except Exception as e:
         log_error(f"Error en api_obtener_por_slug {slug}: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Error interno del servidor'}), 500
 
 
 @bp_catalogo.route('/api/productos/buscar', methods=['GET'])
@@ -142,8 +143,8 @@ def api_buscar():
     """
     try:
         q = request.args.get('q', '').strip()
-        page = request.args.get('page', 1, type=int)
-        per_page = request.args.get('per_page', 12, type=int)
+        page = entero('page', 1)
+        per_page = entero('per_page', 12, 200)
         
         if not q or len(q) < 2:
             return jsonify({
@@ -159,7 +160,7 @@ def api_buscar():
         return jsonify(resultado)
     except Exception as e:
         log_error(f"Error en api_buscar: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Error interno del servidor'}), 500
 
 
 @bp_catalogo.route('/api/categorias', methods=['GET'])
@@ -179,7 +180,7 @@ def api_obtener_categorias():
         })
     except Exception as e:
         log_error(f"Error en api_obtener_categorias: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Error interno del servidor'}), 500
 
 
 @bp_catalogo.route('/api/categorias/<int:categoria_id>/productos', methods=['GET'])
@@ -198,8 +199,8 @@ def api_productos_por_categoria(categoria_id):
         JSON con productos de la categoría
     """
     try:
-        page = request.args.get('page', 1, type=int)
-        per_page = request.args.get('per_page', 12, type=int)
+        page = entero('page', 1)
+        per_page = entero('per_page', 12, 200)
         
         resultado = catalogo.obtener_productos_por_categoria(
             categoria_id=categoria_id,
@@ -210,7 +211,7 @@ def api_productos_por_categoria(categoria_id):
         return jsonify(resultado)
     except Exception as e:
         log_error(f"Error en api_productos_por_categoria: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Error interno del servidor'}), 500
 
 
 @bp_catalogo.route('/api/filtrar', methods=['GET'])
@@ -234,7 +235,7 @@ def api_filtrar():
         return jsonify(resultado)
     except Exception as e:
         log_error(f"Error en api_filtrar: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Error interno del servidor'}), 500
 
 
 @bp_catalogo.route('/api/ordenar/<criterio>', methods=['GET'])
@@ -258,7 +259,7 @@ def api_ordenar(criterio):
         })
     except Exception as e:
         log_error(f"Error en api_ordenar: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Error interno del servidor'}), 500
 
 
 @bp_catalogo.route('/api/productos/recomendados', methods=['GET'])
@@ -278,7 +279,7 @@ def api_recomendados():
         return jsonify(resultado)
     except Exception as e:
         log_error(f"Error en api_recomendados: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Error interno del servidor'}), 500
 
 
 @bp_catalogo.route('/api/recomendados', methods=['GET'])
@@ -294,4 +295,4 @@ def api_recomendados_legacy():
         return jsonify(resultado)
     except Exception as e:
         log_error(f"Error en api_recomendados_legacy: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Error interno del servidor'}), 500

@@ -132,6 +132,11 @@ class Resena(db.Model):
             "tiempo_transcurrido": self._calcular_tiempo_transcurrido()
         }
 
+    def publico(self) -> Dict[str, Any]:
+        """Lo que ve cualquiera: sin los datos de moderación."""
+        privados = {"motivo_moderacion", "moderado_por", "moderado_at", "num_reportes"}
+        return {k: v for k, v in self.to_dict().items() if k not in privados}
+
     def _calcular_tiempo_transcurrido(self) -> str:
         """Calcula el tiempo transcurrido desde la creación"""
         if not self.created_at:
@@ -363,6 +368,9 @@ def actualizar_resena(
                 return None
             resena.comentario = comentario
         
+        # Lo editado se vuelve a moderar antes de publicarse
+        if db.session.is_modified(resena):
+            resena.estado = 'pendiente'
         db.session.commit()
         log_info(f"Reseña actualizada: {resena_id}")
         return resena

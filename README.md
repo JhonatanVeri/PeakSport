@@ -155,7 +155,7 @@ source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Copia `.env.example.txt` como `.env` y completa los valores. Luego crea las tablas e inicia la aplicación:
+Copia `.env.example` como `.env` y completa los valores. Luego crea las tablas e inicia la aplicación:
 
 ```bash
 flask crear-tablas
