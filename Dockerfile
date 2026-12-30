@@ -7,4 +7,4 @@ COPY . .
 RUN useradd --create-home app && chown -R app /app
 USER app
 EXPOSE 8000
-CMD ["sh", "-c", "python docker/inicializar.py && exec gunicorn app:app --bind 0.0.0.0:8000 --workers 2"]
+CMD ["sh", "-c", "python docker/inicializar.py && exec gunicorn app:app --bind 0.0.0.0:${PORT:-8000} --workers 2"]
