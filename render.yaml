@@ -1,0 +1,36 @@
+# Despliegue en Render (plan gratuito) con la base en Neon. Ver docs/DEPLOY.md.
+services:
+  - type: web
+    name: peaksport
+    runtime: docker
+    plan: free
+    region: ohio
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: PROXIES
+        value: "1"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: POSTGRES_URI
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: MAIL_SERVER
+        value: smtp-relay.brevo.com
+      - key: MAIL_PORT  # Render gratuito bloquea 25, 465 y 587
+        value: "2525"
+      - key: MAIL_USE_TLS
+        value: "True"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_DEFAULT_SENDER
+        sync: false
