@@ -212,3 +212,9 @@ GitHub Actions ejecuta estas pruebas en cada push y pull request.
 - Jhonatan Felipe Vera Rico ([@JhonatanVeri](https://github.com/JhonatanVeri))
 - Luis Jherson Sanchez Florez ([@jhersonsanchez905-art](https://github.com/jhersonsanchez905-art))
 - Sebastian Valero ([@Sebxxs12](https://github.com/Sebxxs12))
+
+## Base de datos e imágenes
+
+- **Migraciones:** `flask --app app db upgrade` crea o actualiza el esquema. En una base creada antes de
+  las migraciones, márcala una vez con `flask --app app db stamp head`.
+- **Fotos:** con `CLOUDINARY_URL` se guardan en Cloudinary; sin ella, en `static/uploads`.

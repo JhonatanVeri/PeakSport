@@ -18,6 +18,7 @@
   <!-- Estilos propios -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pagina_principal.css') }}" />
   <script src="{{ url_for('static', filename='js/escapar.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/menu.css') }}">
 </head>
 <body class="dark-gradient bg-pattern min-h-screen">
 
@@ -54,36 +55,36 @@
 
       <nav class="hidden md:flex space-x-8">
         <a href="{{ url_for('pagina_principal') }}" class="flex items-center space-x-2 hover:text-red-400 transition-all duration-300 font-medium text-gray-300 hover:scale-105">
-          <i class="fas fa-home"></i>
+          {{ icono('home') }}
           <span>Inicio</span>
         </a>
 
         <!-- 🆕 NUEVO: Link al Catálogo -->
         <a href="/catalogo" class="flex items-center space-x-2 hover:text-red-400 transition-all duration-300 font-medium text-gray-300 hover:scale-105">
-          <i class="fas fa-shopping-bag"></i>
+          {{ icono('shopping-bag') }}
           <span>Catálogo</span>
         </a>
 
         {% if is_logged %}
           <a href="#productos" class="flex items-center space-x-2 hover:text-red-400 transition-all duration-300 font-medium text-gray-300 hover:scale-105">
-            <i class="fas fa-star"></i>
+            {{ icono('star') }}
             <span>Recomendados</span>
           </a>
           <a href="#" class="flex items-center space-x-2 hover:text-red-400 transition-all duration-300 font-medium text-gray-300 hover:scale-105" onclick="navigateTo('orders'); return false;">
-            <i class="fas fa-box"></i>
+            {{ icono('box') }}
             <span>Mis pedidos</span>
           </a>
           <a href="#" class="flex items-center space-x-2 hover:text-red-400 transition-all duration-300 font-medium text-gray-300 hover:scale-105" onclick="navigateTo('profile'); return false;">
-            <i class="fas fa-user"></i>
+            {{ icono('user') }}
             <span>Perfil</span>
           </a>
         {% else %}
           <a href="{{ url_for('login.vista_pantalla_login') }}" class="flex items-center space-x-2 hover:text-red-400 transition-all duration-300 font-medium text-gray-300 hover:scale-105">
-            <i class="fas fa-sign-in-alt"></i>
+            {{ icono('sign-in-alt') }}
             <span>Ingresar</span>
           </a>
           <a href="{{ url_for('login.vista_pantalla_login') }}" class="flex items-center space-x-2 hover:text-red-400 transition-all duration-300 font-medium text-gray-300 hover:scale-105">
-            <i class="fas fa-user-plus"></i>
+            {{ icono('user-plus') }}
             <span>Registrarse</span>
           </a>
         {% endif %}

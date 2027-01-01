@@ -33,4 +33,6 @@ jobs:
       - run: pip install pip-audit && pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940  # pillow: aún sin versión corregida
       - run: pip install ruff==0.17.8 && ruff check --select F,E9 .
       - run: python -m compileall -q .
+      # La migración crea el esquema desde cero y no le falta nada respecto a los modelos
+      - run: flask --app app db upgrade && flask --app app db check
       - run: python -m unittest discover -s tests -t . -v

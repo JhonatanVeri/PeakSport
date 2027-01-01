@@ -5,6 +5,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from flask_migrate import stamp, upgrade  # noqa: E402
+from sqlalchemy import inspect  # noqa: E402
+
 from app import app  # noqa: E402
 from Modelo_de_Datos_PostgreSQL_y_CRUD import Producto, ProductoImagen, Usuario, db  # noqa: E402
 
@@ -16,7 +19,13 @@ EJEMPLOS = [
 ]
 
 with app.app_context():
-    db.create_all()
+    # Una base creada antes de las migraciones ya tiene las tablas: solo se marca
+    tablas = inspect(db.engine).get_table_names()
+    if tablas and "alembic_version" not in tablas:
+        db.create_all()
+        stamp()
+    else:
+        upgrade()
 
     if Producto.query.count() == 0:
         for numero, (nombre, imagen, precio) in enumerate(EJEMPLOS, 1):

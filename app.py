@@ -16,6 +16,8 @@ import os
 import re
 from datetime import timedelta
 from dotenv import load_dotenv
+from flask_migrate import Migrate
+from services.iconos import icono
 from flask import Flask, render_template, session, jsonify
 from flask_session import Session
 from flask.cli import with_appcontext
@@ -84,6 +86,8 @@ app.config['DEBUG'] = DEBUG
 
 # ✅ Inicializar db ANTES de Session
 db.init_app(app)
+Migrate(app, db)
+app.jinja_env.globals['icono'] = icono
 
 # ✅ Inicializar sesiones CON LA CONFIGURACIÓN CORRECTA
 Session(app)
@@ -149,6 +153,7 @@ app.register_blueprint(bp_login, url_prefix='/login')
 app.register_blueprint(bp_cliente_principal, url_prefix='/cliente/principal')
 app.register_blueprint(bp_producto_detalle)
 app.register_blueprint(bp_productos, url_prefix='/api/productos')
+app.register_blueprint(bp_productos, url_prefix='/catalogo/api/productos', name='productos_catalogo')
 app.register_blueprint(bp_resenas_api, url_prefix='/api/resenas')
 app.register_blueprint(bp_administrador_principal, url_prefix='/administrador/principal')
 app.register_blueprint(bp_mfa, url_prefix='/mfa')
