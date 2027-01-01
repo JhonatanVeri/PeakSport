@@ -26,6 +26,8 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       # Con 1, el código de verificación se ve en "docker compose logs web" y no se envía
       MFA_CODIGO_EN_CONSOLA: ${MFA_CODIGO_EN_CONSOLA:-1}
+      # Vacía: las fotos se guardan en el volumen. Con valor: en Cloudinary
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
       MAIL_SERVER: ${MAIL_SERVER:-}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}

@@ -6,7 +6,6 @@ CRUD de Productos, gestión de Imágenes, Categorías y Gestión de Reseñas.
 IMPORTANTE: Este archivo debe reemplazar completamente el anterior
 """
 
-import os
 import unicodedata
 import re
 import io
@@ -17,6 +16,7 @@ from flask import (
 from werkzeug.utils import secure_filename
 
 from utils import renderizar_vista_protegida, requiere_mfa
+from services import imagenes
 
 from Log_PeakSport import log_info, log_warning, log_error
 from Seguridad.parametros import entero
@@ -57,12 +57,6 @@ def _slugify(text: str) -> str:
     text = re.sub(r"[^\w\s-]", "", text).strip().lower()
     text = re.sub(r"[\s_-]+", "-", text)
     return text
-
-def _uploads_root() -> str:
-    return os.path.join(current_app.static_folder, "uploads", "productos")
-
-def _ensure_dir(path: str) -> None:
-    os.makedirs(path, exist_ok=True)
 
 ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
 
@@ -513,11 +507,6 @@ def registrar_rutas(bp):
         except Exception:
             portada_index = None
 
-        base = _uploads_root()
-        _ensure_dir(base)
-        dest_dir = os.path.join(base, str(producto_id))
-        _ensure_dir(dest_dir)
-
         creadas = []
         portada_set = False
 
@@ -527,18 +516,11 @@ def registrar_rutas(bp):
                 log_warning(f"Archivo inválido omitido: {filename}")
                 continue
 
-            name, ext = os.path.splitext(filename)
-            safe_name = filename
-            c = 1
-            while os.path.exists(os.path.join(dest_dir, safe_name)):
-                safe_name = f"{name}_{c}{ext}"
-                c += 1
-
-            save_path = os.path.join(dest_dir, safe_name)
-            file.save(save_path)
-
-            rel_path = os.path.relpath(save_path, current_app.static_folder).replace("\\", "/")
-            url_publica = f"/static/{rel_path}"
+            try:
+                url_publica = imagenes.guardar(file, producto_id, filename)
+            except Exception as e:
+                log_error(f"No se pudo guardar la imagen {filename}: {e}")
+                continue
 
             alt_txt = alts[idx] if idx < len(alts) else None
             es_portada = (portada_index == idx)
@@ -607,12 +589,9 @@ def registrar_rutas(bp):
             return jsonify({"ok": False, "error": "Imagen no encontrada"}), 404
 
         try:
-            if img.url and img.url.startswith("/static/"):
-                abs_path = os.path.join(current_app.root_path, img.url.lstrip("/"))
-                if os.path.isfile(abs_path):
-                    os.remove(abs_path)
+            imagenes.borrar(img.url or "")
         except Exception as e:
-            log_warning(f"No se pudo borrar archivo físico de la imagen {imagen_id}: {e}")
+            log_warning(f"No se pudo borrar el archivo de la imagen {imagen_id}: {e}")
 
         ok = eliminar_imagen_db(imagen_id)
         if not ok:

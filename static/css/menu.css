@@ -1,0 +1,33 @@
+/* Trazo a la par del asta de Inter (1,5 px con texto 500) y menos brillo que el texto. */
+.icono { width: 20px; height: 20px; flex: none; stroke-width: 1.5px; opacity: .6; transition: opacity 150ms; }
+.icono * { vector-effect: non-scaling-stroke; }
+a:hover > .icono, .active > .icono, a.text-red-400 > .icono, button:hover > .icono { opacity: .85; }
+
+/* Menú lateral del panel: todo sale de un solo número, 1 abierto y 0 plegado. */
+@property --abre { syntax: "<number>"; inherits: true; initial-value: 1; }
+.plegar-menu { display: none; }
+
+@media (min-width: 1024px) {
+  html { --abre: 1; transition: --abre 240ms ease; }
+  html[data-menu="plegado"] { --abre: 0; }
+  aside.sidebar-gradient { width: calc(5rem + var(--abre) * 11rem); overflow: hidden; white-space: nowrap; }
+  aside.sidebar-gradient + main { margin-left: calc(5rem + var(--abre) * 11rem); }
+  aside.sidebar-gradient > .p-6 { padding-inline: calc(1rem + var(--abre) * .5rem); }
+  aside.sidebar-gradient .sidebar-item { padding-inline: calc(.875rem + var(--abre) * .125rem); overflow: hidden; }
+  aside.sidebar-gradient .sidebar-item:hover { transform: none; }
+  aside.sidebar-gradient .sidebar-item > span,
+  aside.sidebar-gradient > .p-6 > .flex:first-child > div { opacity: var(--abre); }
+  aside.sidebar-gradient > .p-6 > .absolute { left: calc(.5rem + var(--abre) * 1rem); right: calc(.5rem + var(--abre) * 1rem); }
+  aside.sidebar-gradient > .p-6 > .absolute > div { padding: calc(.75rem + var(--abre) * .25rem) calc(.75rem + var(--abre) * .25rem); overflow: hidden; }
+  aside.sidebar-gradient > .p-6 > .absolute img { flex: none; }
+  aside.sidebar-gradient > .p-6 > .absolute img + div { opacity: var(--abre); }
+  aside.sidebar-gradient .sidebar-item > .icono { opacity: calc(1 - var(--abre) * .4); }
+  aside.sidebar-gradient .sidebar-item:hover > .icono,
+  aside.sidebar-gradient .sidebar-item.active > .icono { opacity: calc(1 - var(--abre) * .15); }
+  .plegar-menu {
+    display: flex; align-items: center; gap: .75rem; width: 100%; margin-top: .5rem; padding-block: .75rem;
+    border: 0; border-radius: .5rem; background: transparent; color: rgb(255 255 255 / .8); font-weight: 500; cursor: pointer;
+  }
+  .plegar-menu:hover { background: rgb(255 255 255 / .1); color: #fff; }
+  .plegar-menu .icono { rotate: calc((1 - var(--abre)) * 180deg); }
+}

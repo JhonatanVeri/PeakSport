@@ -22,6 +22,8 @@
 
   <link rel="icon" href="{{ url_for('static', filename='img/logo_PeakSport.ico') }}" type="image/x-icon">
   <script src="{{ url_for('static', filename='js/escapar.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/menu.css') }}">
+  <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
 </head>
 <body class="bg-gray-50 min-h-screen font-inter">
 
@@ -42,11 +44,12 @@
       <nav class="space-y-2">
         <a href="{{ url_for('administrador_principal.vista_listado_productos') }}"
            class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-white/80 hover:text-white">
-          <i class="fas fa-warehouse w-5"></i><span class="font-medium">Inventario</span>
+          {{ icono('warehouse') }}<span class="font-medium">Inventario</span>
         </a>
         <a href="#" class="sidebar-item active flex items-center space-x-3 px-4 py-3 rounded-lg text-white">
-          <i class="fas fa-plus-circle w-5"></i><span class="font-medium">Agregar Producto</span>
+          {{ icono('plus-circle') }}<span class="font-medium">Agregar Producto</span>
         </a>
+        <button type="button" class="plegar-menu sidebar-item" aria-label="Contraer menú">{{ icono('plegar') }}<span>Contraer menú</span></button>
       </nav>
 
       <div class="absolute bottom-6 left-6 right-6">

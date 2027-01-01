@@ -148,10 +148,21 @@ def listar_productos(
             query = query.filter(Producto.nombre.ilike(q))
         if 'categoria_id' in filtros and filtros['categoria_id']:
             query = query.join(Producto.categorias).filter(Categoria.id == filtros['categoria_id'])
+        # Los precios llegan en pesos y se guardan en centavos
+        if filtros.get('precio_min'):
+            query = query.filter(Producto.precio_centavos >= filtros['precio_min'] * 100)
+        if filtros.get('precio_max'):
+            query = query.filter(Producto.precio_centavos <= filtros['precio_max'] * 100)
+
+        orden = {
+            'nombre': Producto.nombre.asc(),
+            'precio_asc': Producto.precio_centavos.asc(),
+            'precio_desc': Producto.precio_centavos.desc(),
+        }.get(filtros.get('orden'), Producto.created_at.desc())
 
         total = query.count()
         items = (
-            query.order_by(Producto.created_at.desc())
+            query.order_by(orden, Producto.id.desc())
             .offset((page - 1) * per_page)
             .limit(per_page)
             .all()
